@@ -1310,6 +1310,11 @@ function filterSubmissions() {
     const selectedClass = classSelect ? classSelect.value : 'all';
     const rows = document.querySelectorAll('.submission-row');
 
+    let pillAllCount = 0;
+    let pillFileCount = 0;
+    let pillLinkCount = 0;
+    let pillTextCount = 0;
+
     rows.forEach(row => {
         const type = row.getAttribute('data-type') || '';
         const hasFile = row.getAttribute('data-has-file') === '1' || type === 'file';
@@ -1320,12 +1325,19 @@ function filterSubmissions() {
         const nim = row.querySelector('.sub-nim').textContent.toLowerCase();
 
         const matchesQuery = query === '' || nama.includes(query) || nim.includes(query);
+        const matchesClass = selectedClass === 'all' || kelas === selectedClass;
+
+        if (matchesQuery && matchesClass) {
+            pillAllCount++;
+            if (hasFile) pillFileCount++;
+            if (hasLink) pillLinkCount++;
+            if (hasText) pillTextCount++;
+        }
+
         let matchesType = currentFilterType === 'all';
         if (currentFilterType === 'file') matchesType = hasFile;
         else if (currentFilterType === 'link') matchesType = hasLink;
         else if (currentFilterType === 'text') matchesType = hasText;
-
-        const matchesClass = selectedClass === 'all' || kelas === selectedClass;
 
         if (matchesQuery && matchesType && matchesClass) {
             row.style.display = '';
@@ -1333,6 +1345,15 @@ function filterSubmissions() {
             row.style.display = 'none';
         }
     });
+
+    const pillAll = document.getElementById('countPillAll');
+    if (pillAll) pillAll.textContent = pillAllCount;
+    const pillFile = document.getElementById('countPillFile');
+    if (pillFile) pillFile.textContent = pillFileCount;
+    const pillLink = document.getElementById('countPillLink');
+    if (pillLink) pillLink.textContent = pillLinkCount;
+    const pillText = document.getElementById('countPillText');
+    if (pillText) pillText.textContent = pillTextCount;
 }
 
 async function checkSubmissionsUpdate(force = false) {

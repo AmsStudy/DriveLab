@@ -378,14 +378,7 @@
                             @if($quiz->hasClasses())
                                 <div x-data="{
                                     open: false,
-                                    selected: (function() {
-                                        const oldVal = @js(old('kelas', ''));
-                                        if (oldVal) return oldVal;
-                                        try {
-                                            const sk = localStorage.getItem('labsoal_student_kelas');
-                                            return (sk && @js($quiz->getClassesList()).includes(sk)) ? sk : '';
-                                        } catch(e) { return ''; }
-                                    })(),
+                                    selected: @js(old('kelas', '')),
                                     selectedLabel: '— Pilih Kelas Anda —',
                                     init() {
                                         if (this.selected) {
@@ -398,7 +391,6 @@
                                         this.selected = val;
                                         this.selectedLabel = label;
                                         this.open = false;
-                                        try { localStorage.setItem('labsoal_student_kelas', val); } catch(e) {}
                                         const selEl = document.getElementById('lobby_kelas_select');
                                         if (selEl) {
                                             selEl.value = val;
@@ -585,30 +577,13 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        // Auto-fill and auto-save student identity with localStorage
+        // Bersihkan sisa cache identitas lama di browser komputer lab agar selalu bersih
         document.addEventListener('DOMContentLoaded', function() {
-            const storedNim = localStorage.getItem('labsoal_student_nim');
-            const storedNama = localStorage.getItem('labsoal_student_nama');
-
-            const nimInput = document.getElementById('lobby_nim');
-            const namaInput = document.getElementById('lobby_nama');
-
-            if (nimInput) {
-                if (!nimInput.value && storedNim) nimInput.value = storedNim;
-                nimInput.addEventListener('input', function() {
-                    localStorage.setItem('labsoal_student_nim', this.value.trim());
-                });
-                nimInput.addEventListener('change', function() {
-                    localStorage.setItem('labsoal_student_nim', this.value.trim());
-                });
-            }
-
-            if (namaInput) {
-                if (!namaInput.value && storedNama) namaInput.value = storedNama;
-                namaInput.addEventListener('input', function() {
-                    localStorage.setItem('labsoal_student_nama', this.value.trim());
-                });
-            }
+            try {
+                localStorage.removeItem('labsoal_student_nim');
+                localStorage.removeItem('labsoal_student_nama');
+                localStorage.removeItem('labsoal_student_kelas');
+            } catch (e) {}
         });
 
         // Auto refresh CSRF token periodically while waiting in lobby

@@ -4,10 +4,110 @@ namespace App\Services;
 
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
+use App\Models\QuizQuestion;
 use Illuminate\Support\Facades\DB;
 
 class QuizScoringService
 {
+    /**
+     * Evaluate a single question's answer (supports single choice, multi-select partial credit, and fill_blank).
+     *
+     * @return array{is_correct: bool, points: int, selected_option_id: ?int, selected_option_ids: ?array, text_answer: ?string}
+     */
+    public static function evaluateQuestionAnswer(QuizQuestion $q, mixed $rawAns): array
+    {
+        $isCorrect = false;
+        $points = 0;
+        $selectedOptionId = null;
+        $selectedOptionIds = null;
+        $textAnswer = null;
+
+        if ($q->question_type === 'fill_blank') {
+            $blanksOptions = $q->options->sortBy('order_num')->values();
+            $totalBlanks = $blanksOptions->count();
+            $userBlanks = [];
+
+            if (is_array($rawAns)) {
+                $userBlanks = array_values($rawAns);
+            } elseif (is_string($rawAns) && $rawAns !== '') {
+                $decoded = json_decode($rawAns, true);
+                $userBlanks = is_array($decoded) ? array_values($decoded) : [$rawAns];
+            }
+
+            $correctBlanksCount = 0;
+            if ($totalBlanks > 0) {
+                foreach ($blanksOptions as $bIdx => $bOpt) {
+                    $userVal = trim((string) ($userBlanks[$bIdx] ?? ''));
+                    $rawKey = $bOpt->option_text ?? '';
+                    $possibleKeys = array_filter(array_map('trim', preg_split('/[\|,]/', $rawKey)));
+                    if (empty($possibleKeys)) {
+                        $possibleKeys = [trim($rawKey)];
+                    }
+
+                    $userLower = mb_strtolower($userVal);
+                    foreach ($possibleKeys as $pk) {
+                        if ($userLower !== '' && $userLower === mb_strtolower($pk)) {
+                            $correctBlanksCount++;
+                            break;
+                        }
+                    }
+                }
+
+                if ($correctBlanksCount === $totalBlanks) {
+                    $isCorrect = true;
+                    $points = (int) $q->points;
+                } elseif ($correctBlanksCount > 0) {
+                    $ratio = $correctBlanksCount / $totalBlanks;
+                    $points = (int) round($q->points * $ratio);
+                }
+            }
+
+            $textAnswer = json_encode($userBlanks);
+        } elseif ($q->isMultiSelect()) {
+            $correctOptionIds = $q->options->where('is_correct', true)->pluck('id')->values()->all();
+            $userAnsIds = [];
+            if (is_array($rawAns)) {
+                $userAnsIds = array_values(array_map('intval', $rawAns));
+            } elseif ($rawAns) {
+                $userAnsIds = [(int) $rawAns];
+            }
+
+            $selectedOptionIds = $userAnsIds;
+            $selectedOptionId = $userAnsIds[0] ?? null;
+
+            if (!empty($userAnsIds)) {
+                $correctSelected = array_intersect($userAnsIds, $correctOptionIds);
+                $wrongSelected = array_diff($userAnsIds, $correctOptionIds);
+
+                if (count($wrongSelected) === 0 && count($correctSelected) === count($correctOptionIds)) {
+                    $isCorrect = true;
+                    $points = (int) $q->points;
+                } elseif (count($wrongSelected) === 0 && count($correctSelected) > 0) {
+                    $ratio = count($correctSelected) / max(1, count($correctOptionIds));
+                    $points = (int) round($q->points * $ratio);
+                }
+            }
+        } else {
+            $selectedOptionId = $rawAns ? (int) (is_array($rawAns) ? ($rawAns[0] ?? 0) : $rawAns) : null;
+            if ($selectedOptionId) {
+                $selectedOptionIds = [$selectedOptionId];
+                $selectedOption = $q->options->firstWhere('id', (int) $selectedOptionId);
+                if ($selectedOption && $selectedOption->is_correct) {
+                    $isCorrect = true;
+                    $points = (int) $q->points;
+                }
+            }
+        }
+
+        return [
+            'is_correct'          => $isCorrect,
+            'points'              => $points,
+            'selected_option_id'  => $selectedOptionId,
+            'selected_option_ids' => $selectedOptionIds,
+            'text_answer'         => $textAnswer,
+        ];
+    }
+
     /**
      * Finalize and calculate score for a quiz attempt.
      */
@@ -34,111 +134,17 @@ class QuizScoringService
 
             foreach ($questions as $q) {
                 $rawAns = $userAnswers[$q->id] ?? null;
-                $isCorrect = false;
-                $points = 0;
-                $selectedOptionId = null;
-                $selectedOptionIds = null;
-                $textAnswer = null;
+                $eval = self::evaluateQuestionAnswer($q, $rawAns);
+                $isCorrect = $eval['is_correct'];
+                $points = $eval['points'];
+                $selectedOptionId = $eval['selected_option_id'];
+                $selectedOptionIds = $eval['selected_option_ids'];
+                $textAnswer = $eval['text_answer'];
 
-                if ($q->question_type === 'fill_blank') {
-                    $blanksOptions = $q->options->sortBy('order_num')->values();
-                    $totalBlanks = $blanksOptions->count();
-                    $userBlanks = [];
-
-                    if (is_array($rawAns)) {
-                        $userBlanks = array_values($rawAns);
-                    } elseif (is_string($rawAns) && !empty($rawAns)) {
-                        $decoded = json_decode($rawAns, true);
-                        $userBlanks = is_array($decoded) ? array_values($decoded) : [$rawAns];
-                    }
-
-                    $correctBlanksCount = 0;
-                    if ($totalBlanks > 0) {
-                        foreach ($blanksOptions as $bIdx => $bOpt) {
-                            $userVal = trim((string)($userBlanks[$bIdx] ?? ''));
-                            $rawKey = $bOpt->option_text ?? '';
-                            $possibleKeys = array_filter(array_map('trim', preg_split('/[\|,]/', $rawKey)));
-                            if (empty($possibleKeys)) {
-                                $possibleKeys = [trim($rawKey)];
-                            }
-
-                            $userLower = mb_strtolower($userVal);
-                            $matched = false;
-                            foreach ($possibleKeys as $pk) {
-                                if ($userLower !== '' && $userLower === mb_strtolower($pk)) {
-                                    $matched = true;
-                                    break;
-                                }
-                            }
-
-                            if ($matched) {
-                                $correctBlanksCount++;
-                            }
-                        }
-
-                        if ($correctBlanksCount === $totalBlanks) {
-                            $isCorrect = true;
-                            $points = $q->points;
-                            $correctCount++;
-                        } elseif ($correctBlanksCount > 0) {
-                            $ratio = $correctBlanksCount / $totalBlanks;
-                            $points = (int) round($q->points * $ratio);
-                            $wrongCount++;
-                        } else {
-                            $wrongCount++;
-                        }
-                    } else {
-                        $wrongCount++;
-                    }
-
-                    $textAnswer = json_encode($userBlanks);
-                } elseif ($q->isMultiSelect()) {
-                    $correctOptionIds = $q->options->where('is_correct', true)->pluck('id')->values()->all();
-                    $userAnsIds = [];
-                    if (is_array($rawAns)) {
-                        $userAnsIds = array_values(array_map('intval', $rawAns));
-                    } elseif ($rawAns) {
-                        $userAnsIds = [(int)$rawAns];
-                    }
-
-                    $selectedOptionIds = $userAnsIds;
-                    $selectedOptionId = $userAnsIds[0] ?? null;
-
-                    if (!empty($userAnsIds)) {
-                        $correctSelected = array_intersect($userAnsIds, $correctOptionIds);
-                        $wrongSelected = array_diff($userAnsIds, $correctOptionIds);
-
-                        // If user selected exactly all correct options and no wrong options
-                        if (count($wrongSelected) === 0 && count($correctSelected) === count($correctOptionIds)) {
-                            $isCorrect = true;
-                            $points = $q->points;
-                            $correctCount++;
-                        } elseif (count($wrongSelected) === 0 && count($correctSelected) > 0) {
-                            // Partial credit: proportional to correctly selected items
-                            $ratio = count($correctSelected) / max(1, count($correctOptionIds));
-                            $points = (int) round($q->points * $ratio);
-                            $wrongCount++;
-                        } else {
-                            $wrongCount++;
-                        }
-                    } else {
-                        $wrongCount++;
-                    }
+                if ($isCorrect) {
+                    $correctCount++;
                 } else {
-                    $selectedOptionId = $rawAns ? (int)(is_array($rawAns) ? ($rawAns[0] ?? 0) : $rawAns) : null;
-                    if ($selectedOptionId) {
-                        $selectedOptionIds = [$selectedOptionId];
-                        $selectedOption = $q->options->firstWhere('id', (int)$selectedOptionId);
-                        if ($selectedOption && $selectedOption->is_correct) {
-                            $isCorrect = true;
-                            $points = $q->points;
-                            $correctCount++;
-                        } else {
-                            $wrongCount++;
-                        }
-                    } else {
-                        $wrongCount++;
-                    }
+                    $wrongCount++;
                 }
 
                 if ($points > 0) {

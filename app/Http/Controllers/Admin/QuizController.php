@@ -1037,6 +1037,9 @@ class QuizController extends Controller
         $activeAttempts = [];
         $completedAttempts = [];
 
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+
         foreach ($attempts as $att) {
             $att->setRelation('quiz', $quiz);
             $isCompleted = $att->isCompleted();
@@ -1048,6 +1051,7 @@ class QuizController extends Controller
 
             $data = [
                 'id'                     => $att->id,
+                'session_number'         => $hasSessionColumns ? max(1, (int) ($att->session_number ?? 1)) : 1,
                 'nim'                    => $att->nim,
                 'student_name'           => $att->student_name,
                 'kelas'                  => $att->kelas,
@@ -1097,11 +1101,13 @@ class QuizController extends Controller
         return [
             'success'                => true,
             'session_status'         => $quiz->session_status ?? 'waiting',
+            'current_session'        => $currentSession,
             'is_paused'              => $isPaused,
             'paused_at'              => $quiz->paused_at ? $quiz->paused_at->toIso8601String() : null,
             'pause_duration_seconds' => $pauseDuration,
             'summary'   => [
                 'session_status'  => $quiz->session_status ?? 'waiting',
+                'current_session' => $currentSession,
                 'is_paused'       => $isPaused,
                 'total_active'    => count($activeAttempts),
                 'total_completed' => count($completedAttempts),
@@ -1176,23 +1182,7 @@ class QuizController extends Controller
 
         $questions = $quiz->questions()->with('options')->get();
         $totalQuestions = $questions->count();
-
-        // Index question configurations for fast in-memory scoring
-        $questionLookup = [];
-        foreach ($questions as $q) {
-            $isMulti = $q->isMultiSelect();
-            if ($isMulti) {
-                $correctOptionIds = $q->options->where('is_correct', true)->pluck('id')->map(fn($id) => (int)$id)->sort()->values()->all();
-            } else {
-                $correctOption = $q->options->firstWhere('is_correct', true);
-                $correctOptionIds = $correctOption ? (int) $correctOption->id : null;
-            }
-            $questionLookup[$q->id] = [
-                'is_multi'    => $isMulti,
-                'correct_ids' => $correctOptionIds,
-                'points'      => (int) ($q->points ?? 1),
-            ];
-        }
+        $questionMap = $questions->keyBy('id');
 
         $attemptsQuery = $quiz->attempts()->latest('started_at');
         if ($hasSessionColumns && $sessionParam !== 'all') {
@@ -1221,23 +1211,13 @@ class QuizController extends Controller
             } else {
                 $draft = $att->draft_answers ?? [];
                 unset($draft['__flagged']);
-                $answeredCount = count($draft);
+                $answeredCount = count(array_filter($draft, fn($v) => !is_null($v) && $v !== '' && $v !== []));
 
                 foreach ($draft as $qId => $userAns) {
-                    if (isset($questionLookup[$qId])) {
-                        $cfg = $questionLookup[$qId];
-                        $isCorrect = false;
-
-                        if ($cfg['is_multi']) {
-                            $selected = is_array($userAns) ? array_map('intval', $userAns) : [];
-                            sort($selected);
-                            $isCorrect = ($selected === $cfg['correct_ids']);
-                        } else {
-                            $isCorrect = ($cfg['correct_ids'] !== null && (int) $userAns === (int) $cfg['correct_ids']);
-                        }
-
-                        if ($isCorrect) {
-                            $points += $cfg['points'];
+                    if ($questionMap->has($qId)) {
+                        $eval = \App\Services\QuizScoringService::evaluateQuestionAnswer($questionMap->get($qId), $userAns);
+                        $points += $eval['points'];
+                        if ($eval['is_correct']) {
                             $correctCount++;
                         }
                     }
@@ -1349,6 +1329,9 @@ class QuizController extends Controller
             'session_status' => 'started',
             'starts_at'      => now(),
         ];
+        if ($quiz->ends_at !== null && $quiz->ends_at->lte(now())) {
+            $quizUpdate['ends_at'] = null;
+        }
         if ($hasSessionColumns) {
             $quizUpdate['current_session'] = $currentSession;
         }
@@ -1508,6 +1491,9 @@ class QuizController extends Controller
         $quizUpdate = [
             'session_status' => 'waiting',
         ];
+        if ($quiz->ends_at !== null && $quiz->ends_at->lte(now())) {
+            $quizUpdate['ends_at'] = null;
+        }
         if ($hasSessionColumns) {
             $quizUpdate['current_session'] = $nextSession;
         }

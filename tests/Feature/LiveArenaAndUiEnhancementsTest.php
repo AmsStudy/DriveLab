@@ -1,0 +1,293 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Models\Soal;
+use App\Models\Submission;
+use App\Models\User;
+use App\Services\QuizScoringService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class LiveArenaAndUiEnhancementsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = User::factory()->create([
+            'role'   => 'admin',
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_live_arena_filters_by_current_session_by_default_and_supports_all_or_specific_session(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Multi Sesi',
+            'session_status'     => 'waiting',
+            'current_session'    => 1,
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+        ]);
+
+        // Sesi 1: Student A bergabung & sesi selesai
+        $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '13020230001',
+            'nama' => 'Peserta Sesi Satu',
+        ])->assertRedirect();
+
+        $this->actingAs($this->admin)->postJson(route('admin.quizzes.session.start', $quiz))
+            ->assertOk()
+            ->assertJson(['current_session' => 1]);
+
+        $this->actingAs($this->admin)->postJson(route('admin.quizzes.session.end', $quiz))
+            ->assertOk();
+
+        // Buka Ruang Tunggu Baru -> otomatis pindah ke Sesi 2
+        $this->actingAs($this->admin)->postJson(route('admin.quizzes.session.reset', $quiz))
+            ->assertOk()
+            ->assertJson(['current_session' => 2]);
+
+        $this->assertEquals(2, $quiz->fresh()->current_session);
+
+        // Sesi 2: Student B bergabung & sesi dimulai
+        $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '13020230002',
+            'nama' => 'Peserta Sesi Dua',
+        ])->assertRedirect();
+
+        $this->actingAs($this->admin)->postJson(route('admin.quizzes.session.start', $quiz))
+            ->assertOk()
+            ->assertJson(['current_session' => 2]);
+
+        // Default (?session=current / tanpa param): hanya tampil Sesi 2
+        $defaultRes = $this->actingAs($this->admin)
+            ->getJson(route('admin.quizzes.projector.data', $quiz));
+        $defaultRes->assertOk()
+            ->assertJsonPath('current_session', 2)
+            ->assertJsonPath('total_students', 1)
+            ->assertJsonPath('total_all_sessions_students', 2);
+        $this->assertEquals(['Peserta Sesi Dua'], collect($defaultRes->json('leaderboard'))->pluck('student_name')->all());
+
+        // Filter ?session=1: hanya tampil Sesi 1
+        $sess1Res = $this->actingAs($this->admin)
+            ->getJson(route('admin.quizzes.projector.data', [$quiz, 'session' => 1]));
+        $sess1Res->assertOk()
+            ->assertJsonPath('total_students', 1);
+        $this->assertEquals(['Peserta Sesi Satu'], collect($sess1Res->json('leaderboard'))->pluck('student_name')->all());
+
+        // Filter ?session=all: tampil kedua sesi
+        $allRes = $this->actingAs($this->admin)
+            ->getJson(route('admin.quizzes.projector.data', [$quiz, 'session' => 'all']));
+        $allRes->assertOk()
+            ->assertJsonPath('total_students', 2);
+        $names = collect($allRes->json('leaderboard'))->pluck('student_name')->all();
+        $this->assertContains('Peserta Sesi Satu', $names);
+        $this->assertContains('Peserta Sesi Dua', $names);
+    }
+
+    public function test_live_arena_scores_fill_blank_and_multi_select_partial_credit_in_progress(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Campuran',
+            'session_status'     => 'started',
+            'current_session'    => 1,
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+        ]);
+
+        // Soal 1: Fill-in-the-blank (2 blank, 10 poin -> 1 benar = 5 poin)
+        $fillQ = $quiz->questions()->create([
+            'question_text' => 'Protokol [___] berjalan di port [___].',
+            'question_type' => 'fill_blank',
+            'points'        => 10,
+            'order_num'     => 1,
+        ]);
+        $fillQ->options()->create(['option_text' => 'HTTP|https', 'is_correct' => true, 'order_num' => 1]);
+        $fillQ->options()->create(['option_text' => '80', 'is_correct' => true, 'order_num' => 2]);
+
+        // Soal 2: Multi-select (2 benar, 10 poin -> pilih 1 benar tanpa salah = 5 poin)
+        $multiQ = $quiz->questions()->create([
+            'question_text' => 'Pilih protokol layer transport:',
+            'question_type' => 'multi_select',
+            'points'        => 10,
+            'order_num'     => 2,
+        ]);
+        $m1 = $multiQ->options()->create(['option_text' => 'TCP', 'is_correct' => true, 'order_num' => 1]);
+        $m2 = $multiQ->options()->create(['option_text' => 'UDP', 'is_correct' => true, 'order_num' => 2]);
+        $multiQ->options()->create(['option_text' => 'HTTP', 'is_correct' => false, 'order_num' => 3]);
+
+        // Peserta Unggul: jawab benar penuh kedua soal (20 poin)
+        $attTop = QuizAttempt::create([
+            'quiz_id'               => $quiz->id,
+            'session_number'        => 1,
+            'nim'                   => '13020230010',
+            'student_name'          => 'Juara Live',
+            'total_points_possible' => 20,
+            'started_at'            => now()->subMinutes(5),
+            'draft_answers'         => [
+                $fillQ->id  => ['http', '80'],
+                $multiQ->id => [$m1->id, $m2->id],
+            ],
+        ]);
+
+        // Peserta Parsial: jawab benar sebagian (1 blank benar = 5 poin, 1 multi benar = 5 poin -> total 10 poin)
+        $attPartial = QuizAttempt::create([
+            'quiz_id'               => $quiz->id,
+            'session_number'        => 1,
+            'nim'                   => '13020230011',
+            'student_name'          => 'Runner Up Parsial',
+            'total_points_possible' => 20,
+            'started_at'            => now()->subMinutes(5),
+            'draft_answers'         => [
+                $fillQ->id  => ['http', '443'],
+                $multiQ->id => [$m1->id],
+            ],
+        ]);
+
+        // Peserta Nol: jawaban salah semua (0 poin)
+        QuizAttempt::create([
+            'quiz_id'               => $quiz->id,
+            'session_number'        => 1,
+            'nim'                   => '13020230012',
+            'student_name'          => 'Peserta Nol',
+            'total_points_possible' => 20,
+            'started_at'            => now()->subMinutes(5),
+            'draft_answers'         => [
+                $fillQ->id  => ['FTP', '21'],
+            ],
+        ]);
+
+        // Verifikasi helper langsung
+        $partialFillEval = QuizScoringService::evaluateQuestionAnswer($fillQ, ['http', '443']);
+        $this->assertFalse($partialFillEval['is_correct']);
+        $this->assertEquals(5, $partialFillEval['points']);
+
+        $res = $this->actingAs($this->admin)->getJson(route('admin.quizzes.projector.data', $quiz));
+        $res->assertOk();
+
+        $orderedNames = collect($res->json('leaderboard'))->pluck('student_name')->all();
+        $this->assertEquals(['Juara Live', 'Runner Up Parsial', 'Peserta Nol'], $orderedNames);
+    }
+
+    public function test_live_monitor_includes_current_session_and_attempt_session_number(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Monitor Sesi',
+            'session_status'     => 'started',
+            'current_session'    => 2,
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+        ]);
+
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 1,
+            'nim'            => '13020230020',
+            'student_name'   => 'Lama Sesi 1',
+            'started_at'     => now()->subHour(),
+            'completed_at'   => now()->subMinutes(40),
+        ]);
+
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 2,
+            'nim'            => '13020230021',
+            'student_name'   => 'Baru Sesi 2',
+            'started_at'     => now()->subMinutes(2),
+        ]);
+
+        $res = $this->actingAs($this->admin)->getJson(route('admin.quizzes.monitor.data', $quiz));
+        $res->assertOk()
+            ->assertJsonPath('current_session', 2)
+            ->assertJsonPath('summary.current_session', 2)
+            ->assertJsonPath('active.0.session_number', 2)
+            ->assertJsonPath('completed.0.session_number', 1);
+    }
+
+    public function test_student_views_do_not_persist_identity_to_local_storage(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Lobby Bersih',
+            'session_status'     => 'waiting',
+            'time_limit_minutes' => 15,
+            'is_active'          => true,
+            'classes'            => ['A1', 'A2'],
+        ]);
+
+        $lobbyHtml = $this->get(route('quiz.lobby', $quiz->unique_token))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_nim'", $lobbyHtml);
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_nama'", $lobbyHtml);
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_kelas'", $lobbyHtml);
+
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Bersih',
+            'kode_unik'             => 'BRS-001',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['file', 'link'],
+            'is_active'             => true,
+            'classes'               => ['A1', 'A2'],
+        ]);
+
+        $soalHtml = $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->get(route('soal.access', $soal->unique_token))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_nim'", $soalHtml);
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_nama'", $soalHtml);
+        $this->assertStringNotContainsString("localStorage.setItem('labsoal_student_kelas'", $soalHtml);
+    }
+
+    public function test_multiple_link_submission_and_fixed_table_dropdown_render_cleanly(): void
+    {
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Multi Link',
+            'kode_unik'             => 'MLK-001',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['link'],
+            'is_active'             => true,
+            'classes'               => ['A1', 'A2'],
+        ]);
+
+        $res = $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->postJson(route('soal.submitTask', $soal->unique_token), [
+                'nim'       => '13020230099',
+                'nama'      => 'Mahasiswa Multi Link',
+                'kelas'     => 'A2',
+                'link_urls' => ['https://github.com/example/repo', 'https://drive.google.com/file/d/123'],
+            ]);
+
+        $res->assertOk();
+
+        $submission = Submission::where('soal_id', $soal->id)->where('nim', '13020230099')->first();
+        $this->assertNotNull($submission);
+        $this->assertEquals(2, $submission->getLinksCount());
+
+        $showRes = $this->actingAs($this->admin)->get(route('admin.soal.show', $soal));
+        $showRes->assertOk();
+        $showRes->assertSee('table-layout: fixed', false);
+        $showRes->assertSee('2 Tautan Link', false);
+        $showRes->assertSee('position: fixed', false);
+    }
+}

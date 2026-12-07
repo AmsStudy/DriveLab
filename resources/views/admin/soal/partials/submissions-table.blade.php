@@ -169,9 +169,29 @@
                                         <svg class="w-3 h-3 flex-shrink-0 ml-auto opacity-70 group-hover/link:opacity-100 group-hover/link:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                                     </a>
                                 @else
-                                    {{-- Dropdown Minimalis untuk Lebih dari 1 Tautan --}}
-                                    <div class="relative inline-block text-left max-w-full" x-data="{ open: false }">
-                                        <button @click="open = !open" @click.away="open = false" type="button"
+                                    {{-- Dropdown Minimalis untuk Lebih dari 1 Tautan (Fixed-position agar tidak terpotong batas tabel) --}}
+                                    <div class="relative inline-block text-left max-w-full"
+                                         x-data="{
+                                             open: false,
+                                             top: 0,
+                                             left: 0,
+                                             openUp: false,
+                                             toggle() {
+                                                 if (this.open) {
+                                                     this.open = false;
+                                                     return;
+                                                 }
+                                                 const rect = this.$refs.trigger.getBoundingClientRect();
+                                                 const spaceBelow = window.innerHeight - rect.bottom;
+                                                 this.openUp = spaceBelow < 220 && rect.top > 220;
+                                                 this.left = Math.min(rect.left, window.innerWidth - 270);
+                                                 this.top = this.openUp ? (rect.top - 6) : (rect.bottom + 6);
+                                                 this.open = true;
+                                             }
+                                         }"
+                                         @scroll.window="open = false"
+                                         @resize.window="open = false">
+                                        <button x-ref="trigger" @click="toggle()" @click.away="open = false" type="button"
                                                 style="max-width: 100%;"
                                                 class="group/link inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-500/20 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 transition-all shadow-sm cursor-pointer"
                                                 title="Klik untuk melihat {{ $linksCount }} tautan tugas">
@@ -183,12 +203,13 @@
                                         {{-- Dropdown Menu Tautan --}}
                                         <div x-show="open" x-cloak
                                              x-transition:enter="transition ease-out duration-150"
-                                             x-transition:enter-start="transform opacity-0 scale-95 -translate-y-1"
-                                             x-transition:enter-end="transform opacity-100 scale-100 translate-y-0"
+                                             x-transition:enter-start="transform opacity-0 scale-95"
+                                             x-transition:enter-end="transform opacity-100 scale-100"
                                              x-transition:leave="transition ease-in duration-100"
-                                             x-transition:leave-start="transform opacity-100 scale-100 translate-y-0"
-                                             x-transition:leave-end="transform opacity-0 scale-95 -translate-y-1"
-                                             class="absolute left-0 mt-1.5 w-64 rounded-xl shadow-xl shadow-gray-400/20 dark:shadow-[0_15px_30px_-5px_rgba(0,0,0,0.8)] py-1.5 z-50 border border-gray-200 dark:border-teal-500/25 bg-white dark:bg-[#0F1713] backdrop-blur-md">
+                                             x-transition:leave-start="transform opacity-100 scale-100"
+                                             x-transition:leave-end="transform opacity-0 scale-95"
+                                             :style="`position: fixed; left: ${left}px; ${openUp ? 'bottom: ' + (window.innerHeight - top) + 'px;' : 'top: ' + top + 'px;'} z-index: 70;`"
+                                             class="w-64 rounded-xl shadow-xl shadow-gray-400/20 dark:shadow-[0_15px_30px_-5px_rgba(0,0,0,0.8)] py-1.5 border border-gray-200 dark:border-teal-500/25 bg-white dark:bg-[#0F1713] backdrop-blur-md">
                                             <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-[#1A2820] flex items-center justify-between">
                                                 <span>Tautan Tugas ({{ $linksCount }})</span>
                                                 <span class="text-teal-600 dark:text-teal-400 font-mono">Mahasiswa</span>

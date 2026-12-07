@@ -14,9 +14,11 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             </a>
             <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ $quiz->title }}</h3>
                     <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-[#142019] border border-emerald-200 dark:border-[#1E3327] text-emerald-800 dark:text-emerald-400 font-mono text-xs font-bold">{{ $quiz->access_code }}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 text-teal-800 dark:text-teal-300 font-mono text-xs font-bold"
+                          x-text="'Sesi ' + currentSession"></span>
                 </div>
                 <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
@@ -448,6 +450,19 @@
                         :class="statusFilter === 'online' ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-400 border-teal-300 dark:border-teal-500/30' : 'text-gray-600 dark:text-gray-400 border-gray-200 dark:border-[#1A2820] hover:bg-gray-50 dark:hover:bg-[#1A2820]'">Online</button>
             </div>
 
+            {{-- Filter Sesi --}}
+            <div class="relative flex-shrink-0">
+                <select x-model="selectedSession"
+                        class="bg-white dark:bg-[#090D0B] border border-gray-200 dark:border-[#1A2820] focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-xs text-gray-800 dark:text-emerald-300 px-3 py-1.5 shadow-xs font-semibold cursor-pointer"
+                        title="Filter Peserta Berdasarkan Sesi">
+                    <option value="current" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></option>
+                    <template x-for="s in availableSessions" :key="s">
+                        <option :value="String(s)" x-text="'Sesi ' + s + (s === currentSession ? ' • Aktif' : '')"></option>
+                    </template>
+                    <option value="all">Semua Sesi</option>
+                </select>
+            </div>
+
             {{-- Filter Kelas --}}
             <template x-if="availableKelas.length > 0">
                 <div class="relative flex-shrink-0">
@@ -707,11 +722,13 @@
                         <template x-for="item in filteredCompleted" :key="item.id">
                             <tr class="hover:bg-gray-50 dark:hover:bg-[#142019]/40 transition-colors">
                                 <td class="px-5 py-3.5">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <div class="font-bold text-gray-900 dark:text-white" x-text="item.student_name"></div>
                                         <template x-if="item.kelas">
                                             <span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-[#142019] border border-emerald-200 dark:border-[#1E3327] text-emerald-800 dark:text-emerald-400 font-mono text-[10px] font-bold" x-text="'Kelas ' + item.kelas"></span>
                                         </template>
+                                        <span class="px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 text-teal-800 dark:text-teal-300 font-mono text-[10px] font-bold"
+                                              x-text="'Sesi ' + (item.session_number || 1)"></span>
                                     </div>
                                     <div class="text-xs font-mono text-gray-500 dark:text-gray-400" x-text="item.nim"></div>
                                 </td>
@@ -808,6 +825,8 @@ function liveExamMonitor(quizId, initialData = null) {
     return {
         quizId: quizId,
         sessionStatus: initialData?.session_status || initialData?.quiz_session_status || '{{ $quiz->session_status ?? 'waiting' }}',
+        currentSession: parseInt(initialData?.current_session || initialData?.summary?.current_session || {{ (int) ($quiz->current_session ?? 1) }}, 10) || 1,
+        selectedSession: 'current',
         isSessionProcessing: false,
         activeTab: 'active',
         viewMode: 'grid',
@@ -853,6 +872,20 @@ function liveExamMonitor(quizId, initialData = null) {
             this.activeAttempts.forEach(i => { if (i.kelas) set.add(i.kelas); });
             this.completedAttempts.forEach(i => { if (i.kelas) set.add(i.kelas); });
             return Array.from(set).sort();
+        },
+
+        get availableSessions() {
+            const set = new Set([this.currentSession]);
+            this.activeAttempts.forEach(i => { if (i.session_number) set.add(parseInt(i.session_number, 10)); });
+            this.completedAttempts.forEach(i => { if (i.session_number) set.add(parseInt(i.session_number, 10)); });
+            return Array.from(set).sort((a, b) => a - b);
+        },
+
+        matchesSessionFilter(item) {
+            if (this.selectedSession === 'all') return true;
+            const itemSession = parseInt(item.session_number || 1, 10);
+            if (this.selectedSession === 'current') return itemSession === this.currentSession;
+            return itemSession === parseInt(this.selectedSession, 10);
         },
 
         getCsrfToken() {
@@ -929,6 +962,9 @@ function liveExamMonitor(quizId, initialData = null) {
             if (data.session_status) {
                 this.sessionStatus = data.session_status;
             }
+            if (data.current_session) {
+                this.currentSession = parseInt(data.current_session, 10) || 1;
+            }
             if (data.announcements) {
                 this.announcements = data.announcements;
             }
@@ -941,6 +977,7 @@ function liveExamMonitor(quizId, initialData = null) {
 
         get filteredActive() {
             return this.activeAttempts.filter(item => {
+                if (!this.matchesSessionFilter(item)) return false;
                 if (this.selectedKelas && item.kelas !== this.selectedKelas) return false;
                 const matchSearch = !this.searchQuery ||
                     item.student_name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
@@ -956,6 +993,7 @@ function liveExamMonitor(quizId, initialData = null) {
 
         get filteredCompleted() {
             return this.completedAttempts.filter(item => {
+                if (!this.matchesSessionFilter(item)) return false;
                 if (this.selectedKelas && item.kelas !== this.selectedKelas) return false;
                 if (!this.searchQuery) return true;
                 return item.student_name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
@@ -1013,6 +1051,9 @@ function liveExamMonitor(quizId, initialData = null) {
                         const data = await res.json();
                         if (data.success) {
                             this.sessionStatus = 'started';
+                            if (data.current_session) {
+                                this.currentSession = parseInt(data.current_session, 10) || 1;
+                            }
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Kuis Berhasil Dimulai!',
@@ -1117,6 +1158,9 @@ function liveExamMonitor(quizId, initialData = null) {
                         const data = await res.json();
                         if (data.success) {
                             this.sessionStatus = 'started';
+                            if (data.current_session) {
+                                this.currentSession = parseInt(data.current_session, 10) || 1;
+                            }
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Ujian Dilanjutkan!',
@@ -1225,6 +1269,9 @@ function liveExamMonitor(quizId, initialData = null) {
                         const data = await res.json();
                         if (data.success) {
                             this.sessionStatus = 'waiting';
+                            if (data.current_session) {
+                                this.currentSession = parseInt(data.current_session, 10) || 1;
+                            }
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Ruang Tunggu Dibuka!',
