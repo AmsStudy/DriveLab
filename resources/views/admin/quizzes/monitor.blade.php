@@ -450,29 +450,122 @@
                         :class="statusFilter === 'online' ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-400 border-teal-300 dark:border-teal-500/30' : 'text-gray-600 dark:text-gray-400 border-gray-200 dark:border-[#1A2820] hover:bg-gray-50 dark:hover:bg-[#1A2820]'">Online</button>
             </div>
 
-            {{-- Filter Sesi --}}
-            <div class="relative flex-shrink-0">
-                <select x-model="selectedSession"
-                        class="bg-white dark:bg-[#090D0B] border border-gray-200 dark:border-[#1A2820] focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-xs text-gray-800 dark:text-emerald-300 px-3 py-1.5 shadow-xs font-semibold cursor-pointer"
+            {{-- Filter Sesi (Custom Dropdown) --}}
+            <div class="relative flex-shrink-0" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                <button type="button"
+                        @click="open = !open"
+                        :aria-expanded="open"
+                        class="inline-flex items-center gap-2 bg-white dark:bg-[#090D0B] border border-gray-200 dark:border-[#1A2820] hover:border-emerald-500/60 rounded-xl text-xs text-gray-800 dark:text-emerald-300 px-3 py-1.5 shadow-xs font-semibold cursor-pointer transition-all"
                         title="Filter Peserta Berdasarkan Sesi">
-                    <option value="current" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></option>
-                    <template x-for="s in availableSessions" :key="s">
-                        <option :value="String(s)" x-text="'Sesi ' + s + (s === currentSession ? ' • Aktif' : '')"></option>
-                    </template>
-                    <option value="all">Semua Sesi</option>
-                </select>
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                          :class="selectedSession === 'all' ? 'bg-sky-500' : 'bg-emerald-500'"></span>
+                    <span x-text="selectedSessionButtonLabel"></span>
+                    <svg class="w-3.5 h-3.5 opacity-70 transition-transform duration-150 shrink-0"
+                         :class="open ? 'rotate-180' : ''"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <div x-show="open" x-cloak
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="opacity-100 scale-100"
+                     x-transition:leave-end="opacity-0 scale-95"
+                     class="absolute right-0 mt-2 w-60 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
+                     role="listbox" aria-label="Filter Sesi">
+                    <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-white/5 mb-1">
+                        Filter Sesi Ujian
+                    </div>
+                    <div class="max-h-60 overflow-y-auto space-y-0.5">
+                        <button type="button"
+                                @click="selectedSession = 'current'; open = false"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-colors"
+                                :class="selectedSession === 'current' ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'">
+                            <span class="flex items-center gap-2 truncate">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span class="truncate" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></span>
+                            </span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">Aktif</span>
+                        </button>
+
+                        <template x-for="s in availableSessions" :key="s">
+                            <button type="button"
+                                    @click="selectedSession = String(s); open = false"
+                                    class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-colors"
+                                    :class="selectedSession === String(s) ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'">
+                                <span class="flex items-center gap-2 truncate">
+                                    <span class="w-2 h-2 rounded-full shrink-0" :class="s === currentSession ? 'bg-emerald-500' : 'bg-gray-400'"></span>
+                                    <span class="truncate" x-text="'Sesi ' + s + (s === currentSession ? ' • Aktif' : '')"></span>
+                                </span>
+                                <span x-show="selectedSession === String(s)" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">✓</span>
+                            </button>
+                        </template>
+
+                        <button type="button"
+                                @click="selectedSession = 'all'; open = false"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-colors"
+                                :class="selectedSession === 'all' ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'">
+                            <span class="flex items-center gap-2 truncate">
+                                <span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
+                                <span class="truncate">Semua Sesi</span>
+                            </span>
+                            <span x-show="selectedSession === 'all'" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">✓</span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            {{-- Filter Kelas --}}
+            {{-- Filter Kelas (Custom Dropdown) --}}
             <template x-if="availableKelas.length > 0">
-                <div class="relative flex-shrink-0">
-                    <select x-model="selectedKelas"
-                            class="bg-white dark:bg-[#090D0B] border border-gray-200 dark:border-[#1A2820] focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-xs text-gray-800 dark:text-gray-200 px-3 py-1.5 shadow-xs font-semibold cursor-pointer">
-                        <option value="">Semua Kelas</option>
-                        <template x-for="k in availableKelas" :key="k">
-                            <option :value="k" x-text="'Kelas ' + k"></option>
-                        </template>
-                    </select>
+                <div class="relative flex-shrink-0" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                    <button type="button"
+                            @click="open = !open"
+                            :aria-expanded="open"
+                            class="inline-flex items-center gap-2 bg-white dark:bg-[#090D0B] border border-gray-200 dark:border-[#1A2820] hover:border-emerald-500/60 rounded-xl text-xs text-gray-800 dark:text-gray-200 px-3 py-1.5 shadow-xs font-semibold cursor-pointer transition-all"
+                            title="Filter Peserta Berdasarkan Kelas">
+                        <span class="text-[11px] leading-none">🏫</span>
+                        <span x-text="selectedKelas ? ('Kelas ' + selectedKelas) : 'Semua Kelas'"></span>
+                        <svg class="w-3.5 h-3.5 opacity-70 transition-transform duration-150 shrink-0"
+                             :class="open ? 'rotate-180' : ''"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-cloak
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute right-0 mt-2 w-48 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
+                         role="listbox" aria-label="Filter Kelas">
+                        <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-white/5 mb-1">
+                            Filter Kelas
+                        </div>
+                        <div class="max-h-60 overflow-y-auto space-y-0.5">
+                            <button type="button"
+                                    @click="selectedKelas = ''; open = false"
+                                    class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-colors"
+                                    :class="!selectedKelas ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'">
+                                <span class="truncate">Semua Kelas</span>
+                                <span x-show="!selectedKelas" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">✓</span>
+                            </button>
+                            <template x-for="k in availableKelas" :key="k">
+                                <button type="button"
+                                        @click="selectedKelas = k; open = false"
+                                        class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-colors"
+                                        :class="selectedKelas === k ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'">
+                                    <span class="truncate" x-text="'Kelas ' + k"></span>
+                                    <span x-show="selectedKelas === k" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">✓</span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
             </template>
 
@@ -879,6 +972,12 @@ function liveExamMonitor(quizId, initialData = null) {
             this.activeAttempts.forEach(i => { if (i.session_number) set.add(parseInt(i.session_number, 10)); });
             this.completedAttempts.forEach(i => { if (i.session_number) set.add(parseInt(i.session_number, 10)); });
             return Array.from(set).sort((a, b) => a - b);
+        },
+
+        get selectedSessionButtonLabel() {
+            if (this.selectedSession === 'all') return 'Semua Sesi';
+            if (this.selectedSession === 'current') return `Sesi Berjalan (Sesi ${this.currentSession})`;
+            return `Sesi ${this.selectedSession}`;
         },
 
         matchesSessionFilter(item) {

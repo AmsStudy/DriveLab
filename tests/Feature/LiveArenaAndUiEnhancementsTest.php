@@ -290,4 +290,90 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         $showRes->assertSee('2 Tautan Link', false);
         $showRes->assertSee('position: fixed', false);
     }
+
+    public function test_live_arena_filters_by_session_and_kelas_with_custom_dropdowns(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Filter Sesi dan Kelas',
+            'session_status'     => 'started',
+            'current_session'    => 2,
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+            'classes'            => ['A1'],
+        ]);
+
+        // Sesi 1: Kelas A1 & Kelas B1 (B1 muncul dinamis dari attempt)
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 1,
+            'nim'            => '13020230101',
+            'student_name'   => 'Andi S1 A1',
+            'kelas'          => 'A1',
+            'started_at'     => now()->subHour(),
+            'completed_at'   => now()->subMinutes(40),
+        ]);
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 1,
+            'nim'            => '13020230102',
+            'student_name'   => 'Budi S1 B1',
+            'kelas'          => 'B1',
+            'started_at'     => now()->subHour(),
+            'completed_at'   => now()->subMinutes(40),
+        ]);
+
+        // Sesi 2 (aktif): Kelas A1 & Kelas A2 (A2 muncul dinamis dari attempt)
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 2,
+            'nim'            => '13020230201',
+            'student_name'   => 'Citra S2 A1',
+            'kelas'          => 'A1',
+            'started_at'     => now()->subMinutes(10),
+        ]);
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 2,
+            'nim'            => '13020230202',
+            'student_name'   => 'Dewi S2 A2',
+            'kelas'          => 'A2',
+            'started_at'     => now()->subMinutes(10),
+        ]);
+
+        // Cek halaman HTML Live Arena & Live Monitor memakai custom dropdown (bukan <select> bawaan)
+        $projectorHtml = $this->actingAs($this->admin)
+            ->get(route('admin.quizzes.projector', $quiz))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('arena-dropdown-btn', $projectorHtml);
+        $this->assertStringContainsString('arena-dropdown-menu', $projectorHtml);
+        $this->assertStringNotContainsString('<select x-model="selectedSession"', $projectorHtml);
+        $this->assertStringNotContainsString('<select x-model="selectedKelas"', $projectorHtml);
+
+        $monitorHtml = $this->actingAs($this->admin)
+            ->get(route('admin.quizzes.monitor', $quiz))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Filter Sesi Ujian', $monitorHtml);
+        $this->assertStringNotContainsString('<select x-model="selectedSession"', $monitorHtml);
+        $this->assertStringNotContainsString('<select x-model="selectedKelas"', $monitorHtml);
+
+        // Cek kombinasi Sesi Berjalan + Kelas A2
+        $s2A2 = $this->actingAs($this->admin)
+            ->getJson(route('admin.quizzes.projector.data', [$quiz, 'session' => 'current', 'kelas' => 'A2']))
+            ->assertOk()
+            ->assertJsonPath('total_students', 1);
+        $this->assertEquals(['Dewi S2 A2'], collect($s2A2->json('leaderboard'))->pluck('student_name')->all());
+        $this->assertEquals(['A1', 'A2', 'B1'], $s2A2->json('classes'));
+
+        // Cek kombinasi Semua Sesi + Kelas A1
+        $allA1 = $this->actingAs($this->admin)
+            ->getJson(route('admin.quizzes.projector.data', [$quiz, 'session' => 'all', 'kelas' => 'A1']))
+            ->assertOk()
+            ->assertJsonPath('total_students', 2);
+        $namesAllA1 = collect($allA1->json('leaderboard'))->pluck('student_name')->all();
+        $this->assertContains('Andi S1 A1', $namesAllA1);
+        $this->assertContains('Citra S2 A1', $namesAllA1);
+    }
 }

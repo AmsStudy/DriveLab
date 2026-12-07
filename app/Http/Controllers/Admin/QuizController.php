@@ -1158,6 +1158,28 @@ class QuizController extends Controller
         return $sessions;
     }
 
+    /**
+     * Gabungkan daftar kelas dari konfigurasi kuis dan percobaan peserta yang sudah tercatat.
+     */
+    private function getQuizClassesList(Quiz $quiz): array
+    {
+        $configured = collect($quiz->getClassesList());
+        $fromAttempts = $quiz->attempts()
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->distinct()
+            ->pluck('kelas');
+
+        return $configured
+            ->merge($fromAttempts)
+            ->map(fn ($c) => trim((string) $c))
+            ->filter(fn ($c) => $c !== '')
+            ->unique()
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
+
     public function projectorLeaderboard(Quiz $quiz)
     {
         $this->authorizeQuiz($quiz);
@@ -1168,8 +1190,9 @@ class QuizController extends Controller
         $sessions = $hasSessionColumns
             ? $this->getQuizSessionsSummary($quiz, $currentSession)
             : [['number' => 1, 'count' => (int) $quiz->attempts_count]];
+        $classes = $this->getQuizClassesList($quiz);
 
-        return view('admin.quizzes.projector', compact('quiz', 'currentSession', 'sessions'));
+        return view('admin.quizzes.projector', compact('quiz', 'currentSession', 'sessions', 'classes'));
     }
 
     public function projectorLeaderboardData(Request $request, Quiz $quiz)
@@ -1292,6 +1315,7 @@ class QuizController extends Controller
             'current_session'             => $currentSession,
             'selected_session'            => $sessionParam ?: 'current',
             'sessions'                    => $sessionsSummary,
+            'classes'                     => $this->getQuizClassesList($quiz),
             'total_all_sessions_students' => $quiz->attempts()->count(),
             'total_students'              => count($sanitizedLeaderboard),
             'total_completed'             => count(array_filter($sanitizedLeaderboard, fn($x) => $x['is_completed'])),

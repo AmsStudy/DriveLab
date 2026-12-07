@@ -558,6 +558,169 @@
             background: #F1F5F9;
             border-color: #CBD5E1;
         }
+
+        [x-cloak] {
+            display: none !important;
+        }
+
+        /* Custom Dropdown (Sesi & Kelas) */
+        .arena-dropdown-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.7rem;
+            border-radius: 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            line-height: 1.25;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+        html.dark .arena-dropdown-btn {
+            background: rgba(12, 20, 16, 0.9);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #A7F3D0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+        html.dark .arena-dropdown-btn:hover,
+        html.dark .arena-dropdown-btn[aria-expanded="true"] {
+            background: rgba(16, 30, 23, 0.98);
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #ECFDF5;
+        }
+        html:not(.dark) .arena-dropdown-btn {
+            background: #FFFFFF;
+            border-color: #CBD5E1;
+            color: #0F172A;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+        }
+        html:not(.dark) .arena-dropdown-btn:hover,
+        html:not(.dark) .arena-dropdown-btn[aria-expanded="true"] {
+            background: #F8FAFC;
+            border-color: #10B981;
+            color: #065F46;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12);
+        }
+
+        .arena-dropdown-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 0.5rem);
+            z-index: 70;
+            min-width: 15.5rem;
+            max-width: 20rem;
+            border-radius: 1rem;
+            padding: 0.4rem;
+            overflow: hidden;
+        }
+        html.dark .arena-dropdown-menu {
+            background: rgba(10, 16, 13, 0.98);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        }
+        html:not(.dark) .arena-dropdown-menu {
+            background: rgba(255, 255, 255, 0.99);
+            backdrop-filter: blur(14px);
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+        }
+
+        .arena-dropdown-header {
+            padding: 0.35rem 0.65rem 0.45rem;
+            font-size: 0.625rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border-bottom: 1px solid transparent;
+            margin-bottom: 0.25rem;
+        }
+        html.dark .arena-dropdown-header {
+            color: #64748B;
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+        html:not(.dark) .arena-dropdown-header {
+            color: #64748B;
+            border-bottom-color: #E2E8F0;
+        }
+
+        .arena-dropdown-list {
+            max-height: 16rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .arena-dropdown-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.14s ease;
+        }
+        html.dark .arena-dropdown-item {
+            color: #CBD5E1;
+            background: transparent;
+        }
+        html.dark .arena-dropdown-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #FFFFFF;
+        }
+        html.dark .arena-dropdown-item.is-active {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.32);
+            color: #6EE7B7;
+            font-weight: 700;
+        }
+        html:not(.dark) .arena-dropdown-item {
+            color: #334155;
+            background: transparent;
+        }
+        html:not(.dark) .arena-dropdown-item:hover {
+            background: #F1F5F9;
+            color: #0F172A;
+        }
+        html:not(.dark) .arena-dropdown-item.is-active {
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+            color: #047857;
+            font-weight: 700;
+        }
+
+        .arena-dropdown-pill {
+            font-size: 0.625rem;
+            font-weight: 700;
+            padding: 0.12rem 0.45rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+        }
+        html.dark .arena-dropdown-pill {
+            background: rgba(255, 255, 255, 0.08);
+            color: #94A3B8;
+        }
+        html.dark .arena-dropdown-item.is-active .arena-dropdown-pill {
+            background: rgba(16, 185, 129, 0.25);
+            color: #A7F3D0;
+        }
+        html:not(.dark) .arena-dropdown-pill {
+            background: #E2E8F0;
+            color: #475569;
+        }
+        html:not(.dark) .arena-dropdown-item.is-active .arena-dropdown-pill {
+            background: #D1FAE5;
+            color: #065F46;
+        }
     </style>
 </head>
 <body x-data="projectorArena()" x-init="initArena()" class="min-h-screen flex flex-col justify-start select-none relative bg-slate-100 dark:bg-[#050806] text-slate-800 dark:text-gray-100 antialiased overflow-x-hidden transition-colors duration-300">
@@ -668,31 +831,122 @@
                 <span class="hidden sm:inline">Selebrasi</span>
             </button>
 
-            {{-- Session Filter --}}
-            <div class="relative">
-                <select x-model="selectedSession" @change="onFilterChange()"
-                        class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-sm"
+            {{-- Session Filter (Custom Dropdown) --}}
+            <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                <button type="button"
+                        @click="open = !open"
+                        :aria-expanded="open"
+                        class="arena-dropdown-btn"
                         title="Filter Tampilan Berdasarkan Sesi">
-                    <option value="current" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></option>
-                    <template x-for="sess in availableSessions" :key="sess.number">
-                        <option :value="String(sess.number)"
-                                x-text="'Sesi ' + sess.number + ' (' + sess.count + ' Peserta)' + (sess.number === currentSession ? ' • Aktif' : '')"></option>
-                    </template>
-                    <option value="all">Semua Sesi</option>
-                </select>
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                          :class="selectedSession === 'all' ? 'bg-sky-400' : 'bg-emerald-500'"></span>
+                    <span x-text="selectedSessionButtonLabel"></span>
+                    <svg class="w-3.5 h-3.5 opacity-75 transition-transform duration-150 shrink-0"
+                         :class="open ? 'rotate-180' : ''"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <div x-show="open" x-cloak
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="opacity-100 scale-100"
+                     x-transition:leave-end="opacity-0 scale-95"
+                     class="arena-dropdown-menu"
+                     role="listbox" aria-label="Filter Sesi">
+                    <div class="arena-dropdown-header">Filter Sesi Arena</div>
+                    <div class="arena-dropdown-list">
+                        <button type="button"
+                                @click="selectSession('current'); open = false"
+                                class="arena-dropdown-item"
+                                :class="{ 'is-active': selectedSession === 'current' }">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span class="truncate" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></span>
+                            </span>
+                            <span class="arena-dropdown-pill shrink-0">Aktif</span>
+                        </button>
+
+                        <template x-for="sess in availableSessions" :key="sess.number">
+                            <button type="button"
+                                    @click="selectSession(String(sess.number)); open = false"
+                                    class="arena-dropdown-item"
+                                    :class="{ 'is-active': selectedSession === String(sess.number) }">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full shrink-0"
+                                          :class="sess.number === currentSession ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                                    <span class="truncate" x-text="'Sesi ' + sess.number + (sess.number === currentSession ? ' • Aktif' : '')"></span>
+                                </span>
+                                <span class="arena-dropdown-pill shrink-0" x-text="sess.count + ' Peserta'"></span>
+                            </button>
+                        </template>
+
+                        <button type="button"
+                                @click="selectSession('all'); open = false"
+                                class="arena-dropdown-item"
+                                :class="{ 'is-active': selectedSession === 'all' }">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+                                <span class="truncate">Semua Sesi</span>
+                            </span>
+                            <span class="arena-dropdown-pill shrink-0" x-text="totalAllSessionsStudents + ' Total'"></span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            @if($quiz->hasClasses())
-                <div class="relative">
-                    <select x-model="selectedKelas" @change="onFilterChange()"
-                            class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-sm">
-                        <option value="">Semua Kelas</option>
-                        @foreach($quiz->getClassesList() as $cls)
-                            <option value="{{ $cls }}">Kelas {{ $cls }}</option>
-                        @endforeach
-                    </select>
+            {{-- Class Filter (Custom Dropdown, muncul otomatis jika kuis/peserta punya kelas) --}}
+            <template x-if="availableClasses.length > 0">
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                    <button type="button"
+                            @click="open = !open"
+                            :aria-expanded="open"
+                            class="arena-dropdown-btn"
+                            title="Filter Tampilan Berdasarkan Kelas">
+                        <span class="text-[11px] leading-none">🏫</span>
+                        <span x-text="selectedKelas ? ('Kelas ' + selectedKelas) : 'Semua Kelas'"></span>
+                        <svg class="w-3.5 h-3.5 opacity-75 transition-transform duration-150 shrink-0"
+                             :class="open ? 'rotate-180' : ''"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-cloak
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="arena-dropdown-menu"
+                         style="min-width: 13rem;"
+                         role="listbox" aria-label="Filter Kelas">
+                        <div class="arena-dropdown-header">Filter Kelas</div>
+                        <div class="arena-dropdown-list">
+                            <button type="button"
+                                    @click="selectKelas(''); open = false"
+                                    class="arena-dropdown-item"
+                                    :class="{ 'is-active': !selectedKelas }">
+                                <span class="truncate">Semua Kelas</span>
+                                <span x-show="!selectedKelas" class="arena-dropdown-pill">✓</span>
+                            </button>
+                            <template x-for="cls in availableClasses" :key="cls">
+                                <button type="button"
+                                        @click="selectKelas(cls); open = false"
+                                        class="arena-dropdown-item"
+                                        :class="{ 'is-active': selectedKelas === cls }">
+                                    <span class="truncate" x-text="'Kelas ' + cls"></span>
+                                    <span x-show="selectedKelas === cls" class="arena-dropdown-pill">✓</span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
-            @endif
+            </template>
 
             {{-- Link back to monitor --}}
             <a href="{{ route('admin.quizzes.monitor', $quiz) }}"
@@ -1157,6 +1411,7 @@
                 currentSession: {{ (int) ($currentSession ?? 1) }},
                 selectedSession: 'current',
                 availableSessions: @json($sessions ?? [['number' => 1, 'count' => 0]]),
+                availableClasses: @json($classes ?? []),
                 totalAllSessionsStudents: {{ (int) ($quiz->attempts_count ?? 0) }},
                 totalStudents: 0,
                 totalCompleted: 0,
@@ -1219,9 +1474,31 @@
                 },
 
                 get activeSessionBadgeText() {
+                    let base;
+                    if (this.selectedSession === 'all') base = 'Semua Sesi';
+                    else if (this.selectedSession === 'current') base = `Sesi ${this.currentSession} (Berjalan)`;
+                    else base = `Sesi ${this.selectedSession}`;
+
+                    return this.selectedKelas ? `${base} • Kelas ${this.selectedKelas}` : base;
+                },
+
+                get selectedSessionButtonLabel() {
                     if (this.selectedSession === 'all') return 'Semua Sesi';
-                    if (this.selectedSession === 'current') return `Sesi ${this.currentSession} (Berjalan)`;
-                    return `Sesi ${this.selectedSession}`;
+                    if (this.selectedSession === 'current') return `Sesi Berjalan (Sesi ${this.currentSession})`;
+                    const found = this.availableSessions.find(s => String(s.number) === String(this.selectedSession));
+                    return found ? `Sesi ${found.number} (${found.count} Peserta)` : `Sesi ${this.selectedSession}`;
+                },
+
+                selectSession(value) {
+                    if (this.selectedSession === value) return;
+                    this.selectedSession = value;
+                    this.onFilterChange();
+                },
+
+                selectKelas(value) {
+                    if (this.selectedKelas === value) return;
+                    this.selectedKelas = value;
+                    this.onFilterChange();
                 },
 
                 onFilterChange() {
@@ -1267,6 +1544,9 @@
                             }
                             if (Array.isArray(data.sessions)) {
                                 this.availableSessions = data.sessions;
+                            }
+                            if (Array.isArray(data.classes)) {
+                                this.availableClasses = data.classes;
                             }
                             if (typeof data.total_all_sessions_students !== 'undefined') {
                                 this.totalAllSessionsStudents = data.total_all_sessions_students;
