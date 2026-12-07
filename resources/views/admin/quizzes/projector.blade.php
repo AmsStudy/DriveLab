@@ -265,6 +265,299 @@
             border-color: rgba(16, 185, 129, 0.6);
             box-shadow: 0 10px 25px -4px rgba(16, 185, 129, 0.25);
         }
+
+        /* ─── SELF-CONTAINED THEME SURFACES (NAVBAR, PODIUM, TOP 4-15 BOARD) ─── */
+        html.dark header.arena-header {
+            background: rgba(9, 15, 12, 0.94);
+            border-bottom: 1px solid rgba(26, 40, 32, 0.95);
+            box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.75);
+        }
+        html:not(.dark) header.arena-header {
+            background: rgba(255, 255, 255, 0.92);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.95);
+        }
+
+        html.dark .arena-title { color: #F8FAFC; }
+        html:not(.dark) .arena-title { color: #0F172A; }
+
+        html.dark .arena-sync-text { color: #94A3B8; }
+        html:not(.dark) .arena-sync-text { color: #64748B; }
+
+        html.dark .arena-live-badge {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6EE7B7;
+            border-color: rgba(52, 211, 153, 0.32);
+        }
+        html:not(.dark) .arena-live-badge {
+            background: rgba(16, 185, 129, 0.14);
+            color: #065F46;
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+
+        html.dark .arena-paused-badge {
+            background: rgba(245, 158, 11, 0.22);
+            color: #FCD34D;
+            border-color: rgba(245, 158, 11, 0.48);
+        }
+        html:not(.dark) .arena-paused-badge {
+            background: rgba(245, 158, 11, 0.2);
+            color: #92400E;
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+
+        html.dark .arena-session-badge {
+            background: rgba(255, 255, 255, 0.08);
+            color: #6EE7B7;
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+        html:not(.dark) .arena-session-badge {
+            background: rgba(226, 232, 240, 0.85);
+            color: #334155;
+            border-color: #CBD5E1;
+        }
+
+        html.dark .arena-hud-bar {
+            background: rgba(3, 7, 5, 0.72);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        html:not(.dark) .arena-hud-bar {
+            background: rgba(241, 245, 249, 0.92);
+            border-color: #E2E8F0;
+        }
+        html.dark .arena-hud-label { color: #94A3B8; }
+        html:not(.dark) .arena-hud-label { color: #64748B; }
+        html.dark .arena-hud-divider { background-color: rgba(255, 255, 255, 0.12); }
+        html:not(.dark) .arena-hud-divider { background-color: #CBD5E1; }
+
+        html.dark .arena-btn-neutral {
+            background: rgba(255, 255, 255, 0.07);
+            color: #E2E8F0;
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        html.dark .arena-btn-neutral:hover {
+            background: rgba(255, 255, 255, 0.14);
+            color: #FFFFFF;
+        }
+        html:not(.dark) .arena-btn-neutral {
+            background: #F1F5F9;
+            color: #334155;
+            border-color: #CBD5E1;
+        }
+        html:not(.dark) .arena-btn-neutral:hover {
+            background: #E2E8F0;
+            color: #0F172A;
+        }
+
+        html.dark .arena-btn-amber {
+            background: rgba(245, 158, 11, 0.18);
+            color: #FCD34D;
+            border-color: rgba(245, 158, 11, 0.38);
+        }
+        html.dark .arena-btn-amber:hover {
+            background: rgba(245, 158, 11, 0.28);
+        }
+        html:not(.dark) .arena-btn-amber {
+            background: rgba(245, 158, 11, 0.15);
+            color: #B45309;
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+        html:not(.dark) .arena-btn-amber:hover {
+            background: rgba(245, 158, 11, 0.24);
+        }
+
+        html.dark .arena-btn-emerald {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6EE7B7;
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        html.dark .arena-btn-emerald:hover {
+            background: rgba(16, 185, 129, 0.28);
+        }
+        html:not(.dark) .arena-btn-emerald {
+            background: rgba(16, 185, 129, 0.15);
+            color: #047857;
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+        html:not(.dark) .arena-btn-emerald:hover {
+            background: rgba(16, 185, 129, 0.24);
+        }
+
+        html.dark .arena-avatar-silver { background: #0B1410; color: #A5F3FC; border-color: transparent; }
+        html:not(.dark) .arena-avatar-silver { background: #F0F9FF; color: #075985; border-color: rgba(125, 211, 252, 0.6); }
+
+        html.dark .arena-avatar-gold { background: #0B1410; color: #FCD34D; border-color: transparent; }
+        html:not(.dark) .arena-avatar-gold { background: #FFFBEB; color: #B45309; border-color: rgba(252, 211, 77, 0.6); }
+
+        html.dark .arena-avatar-bronze { background: #0F1410; color: #FCD34D; border-color: transparent; }
+        html:not(.dark) .arena-avatar-bronze { background: #FFF7ED; color: #9A3412; border-color: rgba(253, 186, 116, 0.6); }
+
+        html.dark .arena-leader-pill {
+            background: rgba(69, 26, 3, 0.78);
+            color: #FCD34D;
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+        html:not(.dark) .arena-leader-pill {
+            background: #FEF3C7;
+            color: #78350F;
+            border-color: #FCD34D;
+        }
+
+        html.dark .arena-podium-name { color: #FFFFFF; }
+        html:not(.dark) .arena-podium-name { color: #0F172A; }
+
+        html.dark .arena-track-bg { background: rgba(0, 0, 0, 0.65); }
+        html:not(.dark) .arena-track-bg { background: rgba(226, 232, 240, 0.9); }
+
+        html.dark .arena-board-panel {
+            background: rgba(9, 15, 12, 0.9);
+            border-color: #1A2820;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+        }
+        html:not(.dark) .arena-board-panel {
+            background: rgba(255, 255, 255, 0.96);
+            border-color: rgba(226, 232, 240, 0.95);
+        }
+
+        html.dark .arena-board-header { border-bottom-color: rgba(255, 255, 255, 0.08); }
+        html:not(.dark) .arena-board-header { border-bottom-color: #E2E8F0; }
+
+        html.dark .arena-board-title { color: #F8FAFC; }
+        html:not(.dark) .arena-board-title { color: #0F172A; }
+
+        html.dark .arena-board-subtitle { color: #94A3B8; }
+        html:not(.dark) .arena-board-subtitle { color: #64748B; }
+
+        html.dark .arena-board-count {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34D399;
+            border-color: rgba(16, 185, 129, 0.32);
+        }
+        html:not(.dark) .arena-board-count {
+            background: rgba(16, 185, 129, 0.1);
+            color: #047857;
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+
+        html.dark .challenger-card {
+            background: rgba(12, 21, 17, 0.95);
+            border-color: #1A2C22;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        html.dark .challenger-card:hover {
+            background: #111E18;
+            border-color: rgba(16, 185, 129, 0.6);
+        }
+        html:not(.dark) .challenger-card {
+            background: rgba(248, 250, 252, 0.92);
+            border-color: #E2E8F0;
+        }
+        html:not(.dark) .challenger-card:hover {
+            background: #FFFFFF;
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        html.dark .challenger-name { color: #F8FAFC; }
+        html.dark .challenger-card:hover .challenger-name { color: #6EE7B7; }
+        html:not(.dark) .challenger-name { color: #0F172A; }
+        html:not(.dark) .challenger-card:hover .challenger-name { color: #047857; }
+
+        html.dark .challenger-meta { color: #94A3B8; }
+        html:not(.dark) .challenger-meta { color: #64748B; }
+        html.dark .challenger-done { color: #34D399; }
+        html:not(.dark) .challenger-done { color: #059669; }
+
+        html.dark .rank-pill-cyan {
+            background: rgba(6, 182, 212, 0.2);
+            color: #67E8F9;
+            border-color: rgba(34, 211, 238, 0.4);
+        }
+        html:not(.dark) .rank-pill-cyan {
+            background: #E0F2FE;
+            color: #075985;
+            border-color: #7DD3FC;
+        }
+
+        html.dark .rank-pill-emerald {
+            background: rgba(16, 185, 129, 0.16);
+            color: #6EE7B7;
+            border-color: rgba(52, 211, 153, 0.32);
+        }
+        html:not(.dark) .rank-pill-emerald {
+            background: #D1FAE5;
+            color: #065F46;
+            border-color: #6EE7B7;
+        }
+
+        html.dark .rank-pill-slate {
+            background: rgba(0, 0, 0, 0.55);
+            color: #CBD5E1;
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        html:not(.dark) .rank-pill-slate {
+            background: #E2E8F0;
+            color: #334155;
+            border-color: #CBD5E1;
+        }
+
+        html.dark .arena-delta-up {
+            background: rgba(16, 185, 129, 0.22);
+            color: #6EE7B7;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        html:not(.dark) .arena-delta-up {
+            background: #D1FAE5;
+            color: #047857;
+            border: 1px solid #6EE7B7;
+        }
+
+        html.dark .arena-delta-down {
+            background: rgba(244, 63, 94, 0.22);
+            color: #FDA4AF;
+            border: 1px solid rgba(244, 63, 94, 0.4);
+        }
+        html:not(.dark) .arena-delta-down {
+            background: #FFE4E6;
+            color: #BE123C;
+            border: 1px solid #FDA4AF;
+        }
+
+        html.dark .arena-delta-flat {
+            background: rgba(255, 255, 255, 0.07);
+            color: #94A3B8;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        html:not(.dark) .arena-delta-flat {
+            background: rgba(226, 232, 240, 0.85);
+            color: #475569;
+            border: 1px solid #CBD5E1;
+        }
+
+        html.dark .arena-mini-track {
+            background: rgba(0, 0, 0, 0.6);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        html:not(.dark) .arena-mini-track {
+            background: #E2E8F0;
+            border-color: #CBD5E1;
+        }
+
+        html.dark .arena-board-empty {
+            background: rgba(0, 0, 0, 0.35);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        html:not(.dark) .arena-board-empty {
+            background: rgba(248, 250, 252, 0.75);
+            border-color: #CBD5E1;
+        }
+
+        html.dark .arena-slot-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        html:not(.dark) .arena-slot-card {
+            background: #F1F5F9;
+            border-color: #CBD5E1;
+        }
     </style>
 </head>
 <body x-data="projectorArena()" x-init="initArena()" class="min-h-screen flex flex-col justify-start select-none relative bg-slate-100 dark:bg-[#050806] text-slate-800 dark:text-gray-100 antialiased overflow-x-hidden transition-colors duration-300">
@@ -296,7 +589,7 @@
     {{-- ========================================================================= --}}
     {{-- TOP NAVBAR / HUD HEADER BAR                                               --}}
     {{-- ========================================================================= --}}
-    <header class="relative z-20 border-b border-slate-200/90 dark:border-[#1A2820]/90 bg-white/90 dark:bg-[#090F0C]/90 backdrop-blur-xl px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-sm dark:shadow-2xl transition-colors duration-300">
+    <header class="arena-header relative z-20 border-b border-slate-200/90 dark:border-[#1A2820]/90 bg-white/90 dark:bg-[#090F0C]/90 backdrop-blur-xl px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-sm dark:shadow-2xl transition-colors duration-300">
         {{-- Left: Live Arena Title & Dynamic Status --}}
         <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 via-emerald-600 to-teal-700 flex items-center justify-center text-xl shadow-lg shadow-emerald-950/20 dark:shadow-emerald-950/60 shrink-0 border border-white/20">
@@ -305,12 +598,12 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <template x-if="sessionStatus === 'paused'">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/50 animate-pulse shadow-sm">
+                        <span class="arena-paused-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/50 animate-pulse shadow-sm">
                             <span>⏸️</span> UJIAN DIJEDA (WAKTU BEKU)
                         </span>
                     </template>
                     <template x-if="sessionStatus !== 'paused'">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-400/40 dark:border-emerald-400/30 shadow-sm">
+                        <span class="arena-live-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-400/40 dark:border-emerald-400/30 shadow-sm">
                             <span class="relative flex h-2 w-2">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 dark:bg-emerald-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600 dark:bg-emerald-400"></span>
@@ -318,48 +611,48 @@
                             LIVE ARENA
                         </span>
                     </template>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-emerald-300 border border-slate-300 dark:border-white/15"
+                    <span class="arena-session-badge px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-emerald-300 border border-slate-300 dark:border-white/15"
                           x-text="activeSessionBadgeText"></span>
-                    <span class="text-xs text-slate-500 dark:text-gray-400 font-mono tracking-tight" x-text="syncCounterText"></span>
+                    <span class="arena-sync-text text-xs text-slate-500 dark:text-gray-400 font-mono tracking-tight" x-text="syncCounterText"></span>
                 </div>
-                <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate heading-font tracking-tight mt-0.5" title="{{ $quiz->title }}">
+                <h1 class="arena-title text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate heading-font tracking-tight mt-0.5" title="{{ $quiz->title }}">
                     {{ $quiz->title }}
                 </h1>
             </div>
         </div>
 
         {{-- Center: Stats HUD Metrics Badges --}}
-        <div class="hidden lg:flex items-center gap-3 bg-slate-100/90 dark:bg-black/50 px-4 py-1.5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-inner transition-colors">
+        <div class="arena-hud-bar hidden lg:flex items-center gap-3 bg-slate-100/90 dark:bg-black/50 px-4 py-1.5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-inner transition-colors">
             <div class="flex items-center gap-2 px-2">
                 <span class="text-base">👥</span>
                 <div class="text-left">
-                    <div class="text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Total Peserta</div>
-                    <div class="text-sm font-black text-slate-900 dark:text-white font-mono leading-none mt-0.5" x-text="totalStudents">0</div>
+                    <div class="arena-hud-label text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Total Peserta</div>
+                    <div class="arena-title text-sm font-black text-slate-900 dark:text-white font-mono leading-none mt-0.5" x-text="totalStudents">0</div>
                 </div>
             </div>
-            <div class="h-6 w-px bg-slate-300 dark:bg-white/10"></div>
+            <div class="arena-hud-divider h-6 w-px bg-slate-300 dark:bg-white/10"></div>
             <div class="flex items-center gap-2 px-2">
                 <span class="text-base">🏁</span>
                 <div class="text-left">
-                    <div class="text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Telah Selesai</div>
+                    <div class="arena-hud-label text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Telah Selesai</div>
                     <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono leading-none mt-0.5">
                         <span x-text="totalCompleted">0</span><span class="text-slate-400 dark:text-gray-500">/</span><span x-text="totalStudents">0</span>
                     </div>
                 </div>
             </div>
-            <div class="h-6 w-px bg-slate-300 dark:bg-white/10"></div>
+            <div class="arena-hud-divider h-6 w-px bg-slate-300 dark:bg-white/10"></div>
             <div class="flex items-center gap-2 px-2">
                 <span class="text-base">📝</span>
                 <div class="text-left">
-                    <div class="text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Total Soal</div>
+                    <div class="arena-hud-label text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Total Soal</div>
                     <div class="text-sm font-black text-amber-600 dark:text-amber-300 font-mono leading-none mt-0.5" x-text="totalQuestions">0</div>
                 </div>
             </div>
-            <div class="h-6 w-px bg-slate-300 dark:bg-white/10"></div>
+            <div class="arena-hud-divider h-6 w-px bg-slate-300 dark:bg-white/10"></div>
             <div class="flex items-center gap-2 px-2">
                 <span class="text-base">⚡</span>
                 <div class="text-left">
-                    <div class="text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Rata-rata Progres</div>
+                    <div class="arena-hud-label text-[9px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Rata-rata Progres</div>
                     <div class="text-sm font-black text-sky-600 dark:text-cyan-300 font-mono leading-none mt-0.5" x-text="averageProgress + '%'">0%</div>
                 </div>
             </div>
@@ -369,7 +662,7 @@
         <div class="flex items-center gap-2 shrink-0">
             {{-- Celebrate Button (Manual Hype Confetti Burst) --}}
             <button type="button" @click="celebrateHype()"
-                    class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all flex items-center gap-1 hover:scale-105 active:scale-95 shadow-sm"
+                    class="arena-btn-amber px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all flex items-center gap-1 hover:scale-105 active:scale-95 shadow-sm"
                     title="Picu Ledakan Konfeti & Selebrasi Musik Arena">
                 <span>🎉</span>
                 <span class="hidden sm:inline">Selebrasi</span>
@@ -403,7 +696,7 @@
 
             {{-- Link back to monitor --}}
             <a href="{{ route('admin.quizzes.monitor', $quiz) }}"
-               class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
+               class="arena-btn-neutral px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                title="Kembali ke Panel Pengawasan Admin">
                 <span>🗗</span>
                 <span class="hidden md:inline">Panel Monitor</span>
@@ -411,7 +704,7 @@
 
             {{-- Theme Toggle (Light / Dark Mode) --}}
             <button type="button" @click="toggleTheme()"
-                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 border-slate-300 dark:border-white/10 shadow-sm"
+                    class="arena-btn-neutral px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 border-slate-300 dark:border-white/10 shadow-sm"
                     :title="theme === 'dark' ? 'Ganti ke Tema Terang (Light Mode)' : 'Ganti ke Tema Gelap (Dark Mode)'">
                 <span x-text="theme === 'dark' ? '☀️' : '🌙'"></span>
                 <span class="hidden sm:inline" x-text="theme === 'dark' ? 'Terang' : 'Gelap'"></span>
@@ -419,7 +712,7 @@
 
             {{-- SFX Toggle with Dynamic Equalizer --}}
             <button type="button" @click="toggleSfx()"
-                    :class="sfxEnabled ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 shadow-sm' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-gray-400 border-slate-300 dark:border-white/10'"
+                    :class="sfxEnabled ? 'arena-btn-amber bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 shadow-sm' : 'arena-btn-neutral bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-gray-400 border-slate-300 dark:border-white/10'"
                     class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                     title="Aktifkan / Nonaktifkan Sound Effect Game">
                 <template x-if="sfxEnabled">
@@ -437,7 +730,7 @@
 
             {{-- Fullscreen Toggle --}}
             <button type="button" @click="toggleFullscreen()"
-                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-500/40 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
+                    class="arena-btn-emerald px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-500/40 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                     title="Beralih ke Layar Penuh">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
                 <span class="hidden sm:inline" x-text="isFullscreen ? 'Normal' : 'Layar Penuh'"></span>
@@ -445,7 +738,7 @@
 
             {{-- Refresh Manual Button --}}
             <button type="button" @click="fetchLeaderboard(true)"
-                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs transition-all hover:scale-105 active:scale-95 shadow-sm"
+                    class="arena-btn-neutral p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs transition-all hover:scale-105 active:scale-95 shadow-sm"
                     :disabled="isLoading" title="Segarkan Data Sekarang">
                 <svg class="w-3.5 h-3.5" :class="{'animate-spin text-emerald-500 dark:text-emerald-400': isLoading}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
@@ -514,7 +807,7 @@
 
                                     {{-- Avatar Shield --}}
                                     <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-cyan-300 via-slate-300 to-slate-500 p-1 shadow-[0_0_25px_rgba(56,189,248,0.3)] flex items-center justify-center relative z-10">
-                                        <div class="w-full h-full rounded-xl sm:rounded-2xl bg-sky-50 dark:bg-[#0B1410] border border-sky-300/60 dark:border-transparent flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-sky-800 dark:text-cyan-200">
+                                        <div class="arena-avatar-silver w-full h-full rounded-xl sm:rounded-2xl border flex items-center justify-center font-mono font-black text-xl sm:text-2xl">
                                             <span x-text="getInitials(leaderboard[1].student_name)"></span>
                                         </div>
                                     </div>
@@ -529,7 +822,7 @@
 
                                 {{-- Name & Info --}}
                                 <div class="text-center w-full px-1 mb-2.5">
-                                    <div class="font-black text-slate-900 dark:text-white text-xs sm:text-base truncate heading-font tracking-tight" x-text="leaderboard[1].student_name"></div>
+                                    <div class="arena-podium-name font-black text-xs sm:text-base truncate heading-font tracking-tight" x-text="leaderboard[1].student_name"></div>
                                     <div class="flex items-center justify-center gap-1.5 text-[10px] sm:text-xs text-sky-700 dark:text-cyan-300 font-bold truncate mt-0.5">
                                         <span x-text="'Kelas ' + (leaderboard[1].kelas || '-')"></span>
                                         <span>&bull;</span>
@@ -563,7 +856,7 @@
                                             <span>Progres Ujian</span>
                                             <span class="font-mono text-sky-700 dark:text-cyan-300 font-black" x-text="leaderboard[1].progress_percent + '%'"></span>
                                         </div>
-                                        <div class="w-full h-2 rounded-full bg-slate-200/90 dark:bg-black/60 overflow-hidden border border-sky-400/40 dark:border-cyan-400/30 p-0.5">
+                                        <div class="arena-track-bg w-full h-2 rounded-full overflow-hidden border border-sky-400/40 dark:border-cyan-400/30 p-0.5">
                                             <div class="h-full energy-silver transition-all duration-500 rounded-full"
                                                  :style="'width: ' + leaderboard[1].progress_percent + '%'"></div>
                                         </div>
@@ -605,7 +898,7 @@
 
                                     {{-- Avatar Shield (Grand Champion) --}}
                                     <div class="w-20 sm:w-28 h-20 sm:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-600 p-1.5 shadow-[0_0_35px_rgba(245,158,11,0.5)] flex items-center justify-center relative z-10">
-                                        <div class="w-full h-full rounded-xl sm:rounded-2xl bg-amber-50 dark:bg-[#0B1410] border border-amber-300/60 dark:border-transparent flex items-center justify-center font-mono font-black text-2xl sm:text-4xl text-amber-700 dark:text-amber-300">
+                                        <div class="arena-avatar-gold w-full h-full rounded-xl sm:rounded-2xl border flex items-center justify-center font-mono font-black text-2xl sm:text-4xl">
                                             <span x-text="getInitials(leaderboard[0].student_name)"></span>
                                         </div>
                                     </div>
@@ -620,7 +913,7 @@
 
                                 {{-- Name & Info --}}
                                 <div class="text-center w-full px-1 mb-2.5">
-                                    <div class="font-black text-slate-900 dark:text-white text-sm sm:text-xl truncate heading-font tracking-tight drop-shadow-sm dark:drop-shadow" x-text="leaderboard[0].student_name"></div>
+                                    <div class="arena-podium-name font-black text-sm sm:text-xl truncate heading-font tracking-tight drop-shadow-sm dark:drop-shadow" x-text="leaderboard[0].student_name"></div>
                                     <div class="flex items-center justify-center gap-1.5 text-xs sm:text-sm text-amber-700 dark:text-amber-300 font-extrabold truncate mt-0.5">
                                         <span x-text="'Kelas ' + (leaderboard[0].kelas || '-')"></span>
                                         <span>&bull;</span>
@@ -646,7 +939,7 @@
                                         <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-amber-400/20 dark:bg-amber-400/15 border border-amber-400/50 dark:border-amber-400/40 flex items-center justify-center text-2xl sm:text-3xl shadow-sm dark:shadow-[0_0_20px_rgba(245,158,11,0.3)]">
                                             🏆
                                         </div>
-                                        <span class="mt-1 text-[9px] font-mono font-black text-amber-900 dark:text-amber-300 uppercase tracking-widest bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-300 dark:border-amber-500/30">
+                                        <span class="arena-leader-pill mt-1 text-[9px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded-full border">
                                             PEMIMPIN
                                         </span>
                                     </div>
@@ -657,7 +950,7 @@
                                             <span>Progres Ujian</span>
                                             <span class="font-mono text-amber-700 dark:text-amber-300 font-black" x-text="leaderboard[0].progress_percent + '%'"></span>
                                         </div>
-                                        <div class="w-full h-3 rounded-full bg-slate-200/90 dark:bg-black/70 overflow-hidden border border-amber-400/50 p-0.5 shadow-inner">
+                                        <div class="arena-track-bg w-full h-3 rounded-full overflow-hidden border border-amber-400/50 p-0.5 shadow-inner">
                                             <div class="h-full energy-gold transition-all duration-500 rounded-full"
                                                  :style="'width: ' + leaderboard[0].progress_percent + '%'"></div>
                                         </div>
@@ -680,7 +973,7 @@
 
                                     {{-- Avatar Shield --}}
                                     <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-amber-500 via-orange-600 to-amber-800 p-1 shadow-[0_0_25px_rgba(249,115,22,0.3)] flex items-center justify-center relative z-10">
-                                        <div class="w-full h-full rounded-xl sm:rounded-2xl bg-orange-50 dark:bg-[#0F1410] border border-orange-300/60 dark:border-transparent flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-orange-800 dark:text-amber-300">
+                                        <div class="arena-avatar-bronze w-full h-full rounded-xl sm:rounded-2xl border flex items-center justify-center font-mono font-black text-xl sm:text-2xl">
                                             <span x-text="getInitials(leaderboard[2].student_name)"></span>
                                         </div>
                                     </div>
@@ -695,7 +988,7 @@
 
                                 {{-- Name & Info --}}
                                 <div class="text-center w-full px-1 mb-2.5">
-                                    <div class="font-black text-slate-900 dark:text-white text-xs sm:text-base truncate heading-font tracking-tight" x-text="leaderboard[2].student_name"></div>
+                                    <div class="arena-podium-name font-black text-xs sm:text-base truncate heading-font tracking-tight" x-text="leaderboard[2].student_name"></div>
                                     <div class="flex items-center justify-center gap-1.5 text-[10px] sm:text-xs text-orange-800 dark:text-amber-400 font-bold truncate mt-0.5">
                                         <span x-text="'Kelas ' + (leaderboard[2].kelas || '-')"></span>
                                         <span>&bull;</span>
@@ -729,7 +1022,7 @@
                                             <span>Progres Ujian</span>
                                             <span class="font-mono text-orange-700 dark:text-orange-300 font-black" x-text="leaderboard[2].progress_percent + '%'"></span>
                                         </div>
-                                        <div class="w-full h-2 rounded-full bg-slate-200/90 dark:bg-black/60 overflow-hidden border border-orange-400/40 dark:border-orange-400/30 p-0.5">
+                                        <div class="arena-track-bg w-full h-2 rounded-full overflow-hidden border border-orange-400/40 dark:border-orange-400/30 p-0.5">
                                             <div class="h-full energy-bronze transition-all duration-500 rounded-full"
                                                  :style="'width: ' + leaderboard[2].progress_percent + '%'"></div>
                                         </div>
@@ -760,24 +1053,24 @@
             {{-- ================================================================= --}}
             {{-- ZONE 2: PAPAN KLASEMEN TOP 15 (PERINGKAT 4 SAMPAI 15)              --}}
             {{-- ================================================================= --}}
-            <div class="rounded-3xl bg-white/95 dark:bg-[#090F0C]/85 border border-slate-200/90 dark:border-[#1A2820] p-4 sm:p-5 backdrop-blur-md shadow-lg dark:shadow-2xl relative overflow-hidden transition-colors duration-300">
+            <div class="arena-board-panel rounded-3xl border p-4 sm:p-5 backdrop-blur-md shadow-lg dark:shadow-2xl relative overflow-hidden transition-colors duration-300">
                 {{-- Section Title & Filter Info --}}
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-white/5">
+                <div class="arena-board-header flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 dark:border-emerald-500/40 flex items-center justify-center text-base text-emerald-700 dark:text-emerald-300 shadow-sm">
+                        <div class="arena-btn-emerald w-8 h-8 rounded-xl border flex items-center justify-center text-base shadow-sm">
                             ⚔️
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider heading-font">
+                                <h3 class="arena-board-title text-sm font-extrabold uppercase tracking-wider heading-font">
                                     Papan Klasemen Top 15 (Peringkat 4 - 15)
                                 </h3>
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black font-mono border border-emerald-500/25 dark:border-emerald-500/30"
+                                <span class="arena-board-count px-2 py-0.5 rounded-full text-[10px] font-black font-mono border"
                                       x-text="activeChallengersCount + ' Peserta'"></span>
                             </div>
                         </div>
                     </div>
-                    <div class="text-[11px] text-slate-500 dark:text-gray-400 flex items-center gap-1.5 italic">
+                    <div class="arena-board-subtitle text-[11px] flex items-center gap-1.5 italic">
                         <span>🔒</span> Skor angka dirahasiakan &bull; Diurutkan otomatis berdasarkan akurasi & waktu
                     </div>
                 </div>
@@ -786,21 +1079,21 @@
                 <template x-if="leaderboard.length > 3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
                         <template x-for="(item, idx) in leaderboard.slice(3, 15)" :key="item.id">
-                            <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-[#0C1511]/90 border border-slate-200 dark:border-[#1A2C22] challenger-card flex items-center justify-between gap-3 shadow-sm dark:shadow-md relative overflow-hidden group hover:bg-white dark:hover:bg-[#111E18] hover:border-emerald-500/50 dark:hover:border-emerald-500/60 transition-all">
+                            <div class="p-3 rounded-2xl border challenger-card flex items-center justify-between gap-3 relative overflow-hidden group transition-all">
                                 
                                 {{-- Left: Rank Badge & Avatar Info --}}
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     {{-- Rank Pill --}}
-                                    <div class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-black text-xs shrink-0 shadow-inner"
-                                         :class="item.rank <= 5 ? 'bg-sky-100 text-sky-800 border border-sky-300 dark:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-400/40' : (item.rank <= 10 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/30' : 'bg-slate-200 text-slate-700 border border-slate-300 dark:bg-black/60 dark:text-gray-300 dark:border-white/10')">
+                                    <div class="w-8 h-8 rounded-xl border flex items-center justify-center font-mono font-black text-xs shrink-0 shadow-inner"
+                                         :class="item.rank <= 5 ? 'rank-pill-cyan' : (item.rank <= 10 ? 'rank-pill-emerald' : 'rank-pill-slate')">
                                         <span x-text="'#' + item.rank"></span>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate heading-font group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" x-text="item.student_name"></div>
-                                        <div class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-gray-400 mt-0.5 truncate">
+                                        <div class="challenger-name font-bold text-xs sm:text-sm truncate heading-font transition-colors" x-text="item.student_name"></div>
+                                        <div class="challenger-meta flex items-center gap-1.5 text-[10px] mt-0.5 truncate">
                                             <span x-text="'Kelas ' + (item.kelas || '-')"></span>
                                             <span>&bull;</span>
-                                            <span :class="item.is_completed ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-gray-400'"
+                                            <span :class="item.is_completed ? 'challenger-done font-bold' : ''"
                                                   x-text="item.is_completed ? '🏁 Selesai' : (item.answered_count + '/' + item.total_questions + ' Soal')"></span>
                                         </div>
                                     </div>
@@ -813,7 +1106,7 @@
                                           x-html="getDeltaHtml(item.delta)"></span>
                                     
                                     {{-- Mini Progress Bar --}}
-                                    <div class="w-16 h-1.5 rounded-full bg-slate-200 dark:bg-black/60 overflow-hidden border border-slate-300 dark:border-white/10 mt-1">
+                                    <div class="arena-mini-track w-16 h-1.5 rounded-full overflow-hidden border mt-1">
                                         <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 dark:from-emerald-400 dark:to-teal-300 transition-all duration-300 rounded-full"
                                              :style="'width: ' + item.progress_percent + '%'"></div>
                                     </div>
@@ -825,21 +1118,21 @@
 
                 {{-- Tampilan saat peserta belum sampai peringkat 4 (Misal: 1 s/d 3 peserta saja) --}}
                 <template x-if="leaderboard.length <= 3">
-                    <div class="py-8 px-4 text-center rounded-2xl bg-slate-50/70 dark:bg-black/30 border border-dashed border-slate-300 dark:border-white/10">
-                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-2xl mb-3 text-emerald-600 dark:text-emerald-400 animate-pulse">
+                    <div class="arena-board-empty py-8 px-4 text-center rounded-2xl border border-dashed">
+                        <div class="arena-btn-emerald inline-flex items-center justify-center w-12 h-12 rounded-2xl border text-2xl mb-3 animate-pulse">
                             🎯
                         </div>
-                        <h4 class="text-sm font-bold text-slate-800 dark:text-white heading-font">Slot Papan Klasemen Top 15 Siap Bersaing</h4>
-                        <p class="text-xs text-slate-500 dark:text-gray-400 max-w-md mx-auto mt-1 leading-relaxed">
+                        <h4 class="arena-board-title text-sm font-bold heading-font">Slot Papan Klasemen Top 15 Siap Bersaing</h4>
+                        <p class="arena-board-subtitle text-xs max-w-md mx-auto mt-1 leading-relaxed">
                             Begitu peserta ke-4 dan seterusnya memulai dan menjawab soal, pergerakan posisi klasemen 4 sampai 15 akan langsung terupdate secara real-time di sini.
                         </p>
                         
                         {{-- Placeholder Slot Preview Badges --}}
-                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 mt-4 max-w-3xl mx-auto opacity-70 dark:opacity-50">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 mt-4 max-w-3xl mx-auto opacity-75">
                             <template x-for="r in [4, 5, 6, 7, 8, 9]" :key="r">
-                                <div class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.02] border border-dashed border-slate-300 dark:border-white/10 text-center">
-                                    <div class="text-[11px] font-mono font-bold text-slate-700 dark:text-gray-400" x-text="'#' + r"></div>
-                                    <div class="text-[9px] text-slate-500 dark:text-gray-500 mt-0.5">Slot Terbuka</div>
+                                <div class="arena-slot-card p-2 rounded-xl border border-dashed text-center">
+                                    <div class="arena-board-title text-[11px] font-mono font-bold" x-text="'#' + r"></div>
+                                    <div class="arena-board-subtitle text-[9px] mt-0.5">Slot Terbuka</div>
                                 </div>
                             </template>
                         </div>
@@ -1077,9 +1370,9 @@
                 },
 
                 getDeltaClass(delta) {
-                    if (delta > 0) return 'bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/40';
-                    if (delta < 0) return 'bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40';
-                    return 'bg-slate-200/80 text-slate-600 border border-slate-300 dark:bg-white/5 dark:text-gray-400 dark:border-white/10';
+                    if (delta > 0) return 'arena-delta-up';
+                    if (delta < 0) return 'arena-delta-down';
+                    return 'arena-delta-flat';
                 },
 
                 getDeltaHtml(delta) {
