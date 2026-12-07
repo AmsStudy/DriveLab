@@ -305,12 +305,12 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <template x-if="sessionStatus === 'paused'">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/50 animate-pulse shadow-xs">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/50 animate-pulse shadow-sm">
                             <span>⏸️</span> UJIAN DIJEDA (WAKTU BEKU)
                         </span>
                     </template>
                     <template x-if="sessionStatus !== 'paused'">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-400/40 dark:border-emerald-400/30 shadow-xs">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-400/40 dark:border-emerald-400/30 shadow-sm">
                             <span class="relative flex h-2 w-2">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 dark:bg-emerald-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600 dark:bg-emerald-400"></span>
@@ -327,7 +327,7 @@
         </div>
 
         {{-- Center: Stats HUD Metrics Badges --}}
-        <div class="hidden lg:flex items-center gap-3 bg-slate-100/90 dark:bg-black/50 px-4 py-1.5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-xs dark:shadow-inner transition-colors">
+        <div class="hidden lg:flex items-center gap-3 bg-slate-100/90 dark:bg-black/50 px-4 py-1.5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-inner transition-colors">
             <div class="flex items-center gap-2 px-2">
                 <span class="text-base">👥</span>
                 <div class="text-left">
@@ -367,7 +367,7 @@
         <div class="flex items-center gap-2 shrink-0">
             {{-- Celebrate Button (Manual Hype Confetti Burst) --}}
             <button type="button" @click="celebrateHype()"
-                    class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all flex items-center gap-1 hover:scale-105 active:scale-95 shadow-xs"
+                    class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all flex items-center gap-1 hover:scale-105 active:scale-95 shadow-sm"
                     title="Picu Ledakan Konfeti & Selebrasi Musik Arena">
                 <span>🎉</span>
                 <span class="hidden sm:inline">Selebrasi</span>
@@ -376,7 +376,7 @@
             @if($quiz->hasClasses())
                 <div class="relative">
                     <select x-model="selectedKelas" @change="fetchLeaderboard(true)"
-                            class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-xs">
+                            class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-sm">
                         <option value="">Semua Kelas</option>
                         @foreach($quiz->getClassesList() as $cls)
                             <option value="{{ $cls }}">Kelas {{ $cls }}</option>
@@ -387,7 +387,7 @@
 
             {{-- Link back to monitor --}}
             <a href="{{ route('admin.quizzes.monitor', $quiz) }}"
-               class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-xs"
+               class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                title="Kembali ke Panel Pengawasan Admin">
                 <span>🗗</span>
                 <span class="hidden md:inline">Panel Monitor</span>
@@ -395,7 +395,7 @@
 
             {{-- Theme Toggle (Light / Dark Mode) --}}
             <button type="button" @click="toggleTheme()"
-                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 border-slate-300 dark:border-white/10 shadow-xs"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 border-slate-300 dark:border-white/10 shadow-sm"
                     :title="theme === 'dark' ? 'Ganti ke Tema Terang (Light Mode)' : 'Ganti ke Tema Gelap (Dark Mode)'">
                 <span x-text="theme === 'dark' ? '☀️' : '🌙'"></span>
                 <span class="hidden sm:inline" x-text="theme === 'dark' ? 'Terang' : 'Gelap'"></span>
@@ -403,8 +403,8 @@
 
             {{-- SFX Toggle with Dynamic Equalizer --}}
             <button type="button" @click="toggleSfx()"
-                    :class="sfxEnabled ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-gray-400 border-slate-300 dark:border-white/10'"
-                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-xs"
+                    :class="sfxEnabled ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 shadow-sm' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-gray-400 border-slate-300 dark:border-white/10'"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                     title="Aktifkan / Nonaktifkan Sound Effect Game">
                 <template x-if="sfxEnabled">
                     <div class="flex items-end gap-0.5 h-3.5">
@@ -421,7 +421,7 @@
 
             {{-- Fullscreen Toggle --}}
             <button type="button" @click="toggleFullscreen()"
-                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-500/40 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-xs"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-500/40 text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-sm"
                     title="Beralih ke Layar Penuh">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
                 <span class="hidden sm:inline" x-text="isFullscreen ? 'Normal' : 'Layar Penuh'"></span>
@@ -429,7 +429,7 @@
 
             {{-- Refresh Manual Button --}}
             <button type="button" @click="fetchLeaderboard(true)"
-                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs transition-all hover:scale-105 active:scale-95 shadow-xs"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white border border-slate-300 dark:border-white/10 text-xs transition-all hover:scale-105 active:scale-95 shadow-sm"
                     :disabled="isLoading" title="Segarkan Data Sekarang">
                 <svg class="w-3.5 h-3.5" :class="{'animate-spin text-emerald-500 dark:text-emerald-400': isLoading}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
@@ -483,10 +483,10 @@
                                 {{-- Silver Avatar & Aura --}}
                                 <div class="relative mb-2 flex flex-col items-center">
                                     {{-- Rotating Cyan Halo --}}
-                                    <div class="absolute -inset-2.5 rounded-full halo-spin-silver blur-xs opacity-60 pointer-events-none"></div>
+                                    <div class="absolute -inset-2.5 rounded-full halo-spin-silver blur-sm opacity-60 pointer-events-none"></div>
 
                                     {{-- Avatar Shield --}}
-                                    <div class="w-16 sm:w-22 h-16 sm:h-22 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-cyan-300 via-slate-300 to-slate-500 p-1 shadow-[0_0_25px_rgba(56,189,248,0.3)] flex items-center justify-center relative z-10">
+                                    <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-cyan-300 via-slate-300 to-slate-500 p-1 shadow-[0_0_25px_rgba(56,189,248,0.3)] flex items-center justify-center relative z-10">
                                         <div class="w-full h-full rounded-xl sm:rounded-2xl bg-sky-50 dark:bg-[#0B1410] border border-sky-300/60 dark:border-transparent flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-sky-800 dark:text-cyan-200">
                                             <span x-text="getInitials(leaderboard[1].student_name)"></span>
                                         </div>
@@ -494,7 +494,7 @@
 
                                     {{-- Silver Badge Pill --}}
                                     <div class="mt-2 relative z-10">
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-slate-200 via-cyan-200 to-slate-300 text-slate-950 border border-white shadow-md">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-slate-200 via-cyan-200 to-slate-300 text-slate-950 border border-white dark:border-cyan-200/80 shadow-md">
                                             🥈 #2 RUNNER-UP
                                         </span>
                                     </div>
@@ -525,7 +525,7 @@
 
                                     {{-- Holographic Center Crest --}}
                                     <div class="py-1 flex flex-col items-center justify-center">
-                                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sky-500/15 dark:bg-cyan-500/10 border border-sky-400/40 dark:border-cyan-400/30 flex items-center justify-center text-lg sm:text-xl shadow-xs dark:shadow-[0_0_15px_rgba(56,189,248,0.2)]">
+                                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sky-500/15 dark:bg-cyan-500/10 border border-sky-400/40 dark:border-cyan-400/30 flex items-center justify-center text-lg sm:text-xl shadow-sm dark:shadow-[0_0_15px_rgba(56,189,248,0.2)]">
                                             ⚡
                                         </div>
                                     </div>
@@ -549,7 +549,7 @@
                         {{-- Holographic Teleporter Slot for Silver (Jika hanya ada 1 peserta) --}}
                         <template x-if="leaderboard.length < 2">
                             <div class="w-full flex flex-col items-center">
-                                <div class="w-16 sm:w-22 h-16 sm:h-22 rounded-2xl sm:rounded-3xl border-2 border-dashed border-cyan-500/40 bg-cyan-950/20 flex items-center justify-center text-3xl mb-3 relative overflow-hidden animate-pulse">
+                                <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl border-2 border-dashed border-cyan-500/40 bg-cyan-50/70 dark:bg-cyan-950/20 flex items-center justify-center text-3xl mb-3 relative overflow-hidden animate-pulse">
                                     <span class="opacity-50">🥈</span>
                                     <div class="absolute inset-0 bg-gradient-to-b from-cyan-400/20 via-transparent to-transparent holo-scanline"></div>
                                 </div>
@@ -574,7 +574,7 @@
                                     </div>
 
                                     {{-- Rotating Golden Halo Ring --}}
-                                    <div class="absolute top-6 -inset-3 rounded-full halo-spin-gold blur-xs opacity-80 pointer-events-none"></div>
+                                    <div class="absolute top-6 -inset-3 rounded-full halo-spin-gold blur-sm opacity-80 pointer-events-none"></div>
 
                                     {{-- Avatar Shield (Grand Champion) --}}
                                     <div class="w-20 sm:w-28 h-20 sm:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-600 p-1.5 shadow-[0_0_35px_rgba(245,158,11,0.5)] flex items-center justify-center relative z-10">
@@ -585,7 +585,7 @@
 
                                     {{-- Gold Champion Ribbon Pill --}}
                                     <div class="mt-2 relative z-10">
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 shadow-lg border border-white whitespace-nowrap animate-pulse">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 shadow-lg border border-white dark:border-amber-200/80 whitespace-nowrap animate-pulse">
                                             <span>🥇</span> #1 JUARA ARENA
                                         </span>
                                     </div>
@@ -593,7 +593,7 @@
 
                                 {{-- Name & Info --}}
                                 <div class="text-center w-full px-1 mb-2.5">
-                                    <div class="font-black text-slate-900 dark:text-white text-sm sm:text-xl truncate heading-font tracking-tight drop-shadow-xs dark:drop-shadow" x-text="leaderboard[0].student_name"></div>
+                                    <div class="font-black text-slate-900 dark:text-white text-sm sm:text-xl truncate heading-font tracking-tight drop-shadow-sm dark:drop-shadow" x-text="leaderboard[0].student_name"></div>
                                     <div class="flex items-center justify-center gap-1.5 text-xs sm:text-sm text-amber-700 dark:text-amber-300 font-extrabold truncate mt-0.5">
                                         <span x-text="'Kelas ' + (leaderboard[0].kelas || '-')"></span>
                                         <span>&bull;</span>
@@ -603,7 +603,7 @@
                                     
                                     {{-- Delta Movement --}}
                                     <div class="mt-1 flex items-center justify-center">
-                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black shadow-xs"
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black shadow-sm"
                                               :class="getDeltaClass(leaderboard[0].delta)"
                                               x-html="getDeltaHtml(leaderboard[0].delta)"></span>
                                     </div>
@@ -649,10 +649,10 @@
                                 {{-- Bronze Avatar & Aura --}}
                                 <div class="relative mb-2 flex flex-col items-center">
                                     {{-- Rotating Bronze Halo --}}
-                                    <div class="absolute -inset-2.5 rounded-full halo-spin-bronze blur-xs opacity-60 pointer-events-none"></div>
+                                    <div class="absolute -inset-2.5 rounded-full halo-spin-bronze blur-sm opacity-60 pointer-events-none"></div>
 
                                     {{-- Avatar Shield --}}
-                                    <div class="w-16 sm:w-22 h-16 sm:h-22 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-amber-500 via-orange-600 to-amber-800 p-1 shadow-[0_0_25px_rgba(249,115,22,0.3)] flex items-center justify-center relative z-10">
+                                    <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-amber-500 via-orange-600 to-amber-800 p-1 shadow-[0_0_25px_rgba(249,115,22,0.3)] flex items-center justify-center relative z-10">
                                         <div class="w-full h-full rounded-xl sm:rounded-2xl bg-orange-50 dark:bg-[#0F1410] border border-orange-300/60 dark:border-transparent flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-orange-800 dark:text-amber-300">
                                             <span x-text="getInitials(leaderboard[2].student_name)"></span>
                                         </div>
@@ -660,7 +660,7 @@
 
                                     {{-- Bronze Badge Pill --}}
                                     <div class="mt-2 relative z-10">
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-600 via-orange-500 to-amber-700 text-white border border-white shadow-md">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-600 via-orange-500 to-amber-700 border border-white dark:border-orange-300/60 shadow-md" style="color: #FFFFFF !important;">
                                             🥉 #3 KONTENDER
                                         </span>
                                     </div>
@@ -691,7 +691,7 @@
 
                                     {{-- Holographic Center Crest --}}
                                     <div class="py-0.5 flex flex-col items-center justify-center">
-                                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-orange-500/15 dark:bg-orange-500/10 border border-orange-400/40 dark:border-orange-400/30 flex items-center justify-center text-base sm:text-lg shadow-xs dark:shadow-[0_0_15px_rgba(249,115,22,0.2)]">
+                                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-orange-500/15 dark:bg-orange-500/10 border border-orange-400/40 dark:border-orange-400/30 flex items-center justify-center text-base sm:text-lg shadow-sm dark:shadow-[0_0_15px_rgba(249,115,22,0.2)]">
                                             🔥
                                         </div>
                                     </div>
@@ -715,7 +715,7 @@
                         {{-- Holographic Teleporter Slot for Bronze (Jika < 3 peserta) --}}
                         <template x-if="leaderboard.length < 3">
                             <div class="w-full flex flex-col items-center">
-                                <div class="w-16 sm:w-22 h-16 sm:h-22 rounded-2xl sm:rounded-3xl border-2 border-dashed border-orange-500/40 bg-orange-950/20 flex items-center justify-center text-3xl mb-3 relative overflow-hidden animate-pulse">
+                                <div class="w-16 sm:w-20 h-16 sm:h-20 rounded-2xl sm:rounded-3xl border-2 border-dashed border-orange-500/40 bg-orange-50/70 dark:bg-orange-950/20 flex items-center justify-center text-3xl mb-3 relative overflow-hidden animate-pulse">
                                     <span class="opacity-50">🥉</span>
                                     <div class="absolute inset-0 bg-gradient-to-b from-orange-400/20 via-transparent to-transparent holo-scanline"></div>
                                 </div>
@@ -737,7 +737,7 @@
                 {{-- Section Title & Filter Info --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-white/5">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 dark:border-emerald-500/40 flex items-center justify-center text-base text-emerald-700 dark:text-emerald-300 shadow-xs">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 dark:border-emerald-500/40 flex items-center justify-center text-base text-emerald-700 dark:text-emerald-300 shadow-sm">
                             ⚔️
                         </div>
                         <div>
@@ -759,7 +759,7 @@
                 <template x-if="leaderboard.length > 3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
                         <template x-for="(item, idx) in leaderboard.slice(3, 15)" :key="item.id">
-                            <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-[#0C1511]/90 border border-slate-200 dark:border-[#1A2C22] challenger-card flex items-center justify-between gap-3 shadow-xs dark:shadow-md relative overflow-hidden group hover:bg-white hover:border-emerald-500/50 dark:hover:border-emerald-500/60 transition-all">
+                            <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-[#0C1511]/90 border border-slate-200 dark:border-[#1A2C22] challenger-card flex items-center justify-between gap-3 shadow-sm dark:shadow-md relative overflow-hidden group hover:bg-white dark:hover:bg-[#111E18] hover:border-emerald-500/50 dark:hover:border-emerald-500/60 transition-all">
                                 
                                 {{-- Left: Rank Badge & Avatar Info --}}
                                 <div class="flex items-center gap-2.5 min-w-0">
@@ -1020,9 +1020,9 @@
                 },
 
                 getDeltaClass(delta) {
-                    if (delta > 0) return 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40';
-                    if (delta < 0) return 'bg-rose-500/25 text-rose-300 border border-rose-500/40';
-                    return 'bg-white/5 text-gray-400 border border-white/10';
+                    if (delta > 0) return 'bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/40';
+                    if (delta < 0) return 'bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40';
+                    return 'bg-slate-200/80 text-slate-600 border border-slate-300 dark:bg-white/5 dark:text-gray-400 dark:border-white/10';
                 },
 
                 getDeltaHtml(delta) {
