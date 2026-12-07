@@ -649,10 +649,29 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+        $sessions = $hasSessionColumns
+            ? $this->getQuizSessionsSummary($quiz, $currentSession)
+            : [['number' => 1, 'count' => $quiz->attempts()->count()]];
+        $classes = $this->getQuizClassesList($quiz);
+
+        $selectedSession = (string) $request->input('session', 'all');
+        $selectedKelas = (string) $request->input('kelas', '');
+        $hasSessionFilter = $hasSessionColumns && $selectedSession !== '' && $selectedSession !== 'all';
+        $targetSession = $hasSessionFilter
+            ? ($selectedSession === 'current' ? $currentSession : max(1, (int) $selectedSession))
+            : null;
+        $hasClassFilter = $selectedKelas !== '' && $selectedKelas !== 'all';
+
         $query = $quiz->attempts()->where(function ($q) {
             $q->whereNotNull('completed_at')
               ->orWhere('is_locked', true);
         });
+
+        if ($hasSessionFilter) {
+            $query->where('session_number', $targetSession);
+        }
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -662,8 +681,8 @@ class QuizController extends Controller
             });
         }
 
-        if ($request->filled('kelas') && $request->kelas !== 'all') {
-            $query->where('kelas', $request->kelas);
+        if ($hasClassFilter) {
+            $query->where('kelas', $selectedKelas);
         }
 
         $attempts = $query->with(['answers.question.options', 'answers.selectedOption'])
@@ -700,21 +719,9 @@ class QuizController extends Controller
                     $pointsEarned = 0;
 
                     if ($userAns !== null) {
-                        if ($q->isMultiSelect()) {
-                            $correctOptionIds = $q->options->where('is_correct', true)->pluck('id')->values()->all();
-                            $correctSelected = array_intersect($selectedIds, $correctOptionIds);
-                            $wrongSelected = array_diff($selectedIds, $correctOptionIds);
-                            if (count($wrongSelected) === 0 && count($correctSelected) === count($correctOptionIds) && count($correctOptionIds) > 0) {
-                                $isCorrect = true;
-                                $pointsEarned = $q->points;
-                            }
-                        } else {
-                            $selectedOpt = $q->options->firstWhere('id', (int)$selectedId);
-                            if ($selectedOpt && $selectedOpt->is_correct) {
-                                $isCorrect = true;
-                                $pointsEarned = $q->points;
-                            }
-                        }
+                        $eval = \App\Services\QuizScoringService::evaluateQuestionAnswer($q, $userAns);
+                        $isCorrect = $eval['is_correct'];
+                        $pointsEarned = $eval['points'];
                     } elseif ($isPerfectScore || $correctRemaining > 0) {
                         // Jika tidak ada draft tersimpan tapi attempt bernilai sempurna / memiliki jumlah benar, sintesiskan opsi kunci benar
                         $isCorrect = true;
@@ -746,10 +753,20 @@ class QuizController extends Controller
             }
         }
 
-        // Calculate analytics efficiently via SQL aggregation (prevents OOM on mini server & MySQL 1140 ONLY_FULL_GROUP_BY error)
-        $analytics = QuizAttempt::where('quiz_id', $quiz->id)
+        // Calculate analytics efficiently via SQL aggregation (scoped by active session/class filter)
+        $allParticipantsCount = QuizAttempt::where('quiz_id', $quiz->id)
             ->whereNotNull('completed_at')
-            ->selectRaw('
+            ->count();
+
+        $analyticsQuery = QuizAttempt::where('quiz_id', $quiz->id)
+            ->whereNotNull('completed_at');
+        if ($hasSessionFilter) {
+            $analyticsQuery->where('session_number', $targetSession);
+        }
+        if ($hasClassFilter) {
+            $analyticsQuery->where('kelas', $selectedKelas);
+        }
+        $analytics = $analyticsQuery->selectRaw('
                 COUNT(*) as total_participants,
                 MAX(score) as highest_score,
                 MIN(score) as lowest_score,
@@ -765,9 +782,26 @@ class QuizController extends Controller
         $avgDuration       = $totalParticipants > 0 ? round((float) ($analytics->avg_duration ?? 0)) : 0;
 
         // Analisis Butir Soal Kuis (Statistik Akurasi & Tingkat Kesulitan)
+        $filteredAttemptIdsQuery = QuizAttempt::where('quiz_id', $quiz->id)
+            ->whereNotNull('completed_at');
+        if ($hasSessionFilter) {
+            $filteredAttemptIdsQuery->where('session_number', $targetSession);
+        }
+        if ($hasClassFilter) {
+            $filteredAttemptIdsQuery->where('kelas', $selectedKelas);
+        }
+        $filteredAttemptIds = $filteredAttemptIdsQuery->pluck('id');
+
         $questionStats = DB::table('quiz_questions as q')
             ->where('q.quiz_id', $quiz->id)
-            ->leftJoin('quiz_attempt_answers as a', 'a.quiz_question_id', '=', 'q.id')
+            ->leftJoin('quiz_attempt_answers as a', function ($join) use ($filteredAttemptIds) {
+                $join->on('a.quiz_question_id', '=', 'q.id');
+                if ($filteredAttemptIds->isNotEmpty()) {
+                    $join->whereIn('a.quiz_attempt_id', $filteredAttemptIds);
+                } else {
+                    $join->whereRaw('1 = 0');
+                }
+            })
             ->selectRaw('
                 q.id,
                 q.order_num,
@@ -824,13 +858,19 @@ class QuizController extends Controller
             'quiz',
             'attempts',
             'totalParticipants',
+            'allParticipantsCount',
             'highestScore',
             'lowestScore',
             'avgScore',
             'avgDuration',
             'questionStats',
             'hardestQuestion',
-            'easiestQuestion'
+            'easiestQuestion',
+            'sessions',
+            'currentSession',
+            'classes',
+            'selectedSession',
+            'selectedKelas'
         ));
     }
 
@@ -838,11 +878,21 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+
         $selectedClass = $request->query('kelas');
         $isFilteredByClass = !empty($selectedClass) && $selectedClass !== 'all';
 
+        $selectedSession = (string) $request->query('session', 'all');
+        $isFilteredBySession = $hasSessionColumns && $selectedSession !== '' && $selectedSession !== 'all';
+        $targetSession = $isFilteredBySession
+            ? ($selectedSession === 'current' ? $currentSession : max(1, (int) $selectedSession))
+            : null;
+
         $classSuffix = $isFilteredByClass ? '_kelas_' . Str::slug($selectedClass) : '';
-        $filename = 'hasil_kuis_' . $quiz->slug . $classSuffix . '_' . date('Ymd_His') . '.csv';
+        $sessionSuffix = $isFilteredBySession ? '_sesi_' . $targetSession : '';
+        $filename = 'hasil_kuis_' . $quiz->slug . $sessionSuffix . $classSuffix . '_' . date('Ymd_His') . '.csv';
 
         $headers = [
             'Content-Type'        => 'text/csv; charset=UTF-8',
@@ -852,7 +902,7 @@ class QuizController extends Controller
             'Expires'             => '0',
         ];
 
-        return response()->stream(function () use ($quiz, $isFilteredByClass, $selectedClass) {
+        return response()->stream(function () use ($quiz, $isFilteredByClass, $selectedClass, $isFilteredBySession, $targetSession) {
             $handle = fopen('php://output', 'w');
             // Add UTF-8 BOM
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
@@ -878,6 +928,9 @@ class QuizController extends Controller
             $attemptsQuery = $quiz->attempts()
                 ->whereNotNull('completed_at');
 
+            if ($isFilteredBySession) {
+                $attemptsQuery->where('session_number', $targetSession);
+            }
             if ($isFilteredByClass) {
                 $attemptsQuery->where('kelas', $selectedClass);
             }
@@ -925,9 +978,23 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
         $quiz->attempts()->delete();
-        if (\Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session')) {
-            $quiz->update(['current_session' => 1]);
+
+        $quizUpdates = [
+            'session_status' => 'waiting',
+            'paused_at'      => null,
+        ];
+        if ($quiz->ends_at !== null && $quiz->ends_at->lte(now())) {
+            $quizUpdates['ends_at'] = null;
         }
+        if ($this->hasQuizSessionTrackingColumns()) {
+            $quizUpdates['current_session'] = 1;
+        }
+        $quiz->update($quizUpdates);
+
+        cache()->put("quiz_{$quiz->id}_status", 'waiting', 120);
+        cache()->forget("quiz_{$quiz->id}_waiting_count");
+        cache()->forget("quiz_{$quiz->id}_s1_waiting_count");
+
         return back()->with('success', 'Semua riwayat pengerjaan kuis ini telah direset!');
     }
 
@@ -1363,8 +1430,10 @@ class QuizController extends Controller
 
         // Segera sinkronkan cache status agar seluruh browser mendeteksi instan
         cache()->put("quiz_{$quiz->id}_status", 'started', 120);
+        cache()->forget("quiz_{$quiz->id}_waiting_count");
+        cache()->forget("quiz_{$quiz->id}_s{$currentSession}_waiting_count");
 
-        // Atur started_at untuk seluruh attempt yang sedang menunggu agar timer mereka mulai dari detik ini
+        // Atur started_at untuk seluruh attempt yang sedang menunggu di sesi berjalan agar timer mereka mulai dari detik ini
         $attemptUpdate = [
             'started_at'        => now(),
             'last_heartbeat_at' => now(),
@@ -1374,6 +1443,7 @@ class QuizController extends Controller
         }
         $quiz->attempts()
             ->whereNull('completed_at')
+            ->when($hasSessionColumns, fn ($q) => $q->where('session_number', $currentSession))
             ->update($attemptUpdate);
 
         $msg = 'Kuis berhasil dimulai! Seluruh mahasiswa di ruang tunggu kini dapat mengerjakan soal secara serentak.';
@@ -1526,6 +1596,8 @@ class QuizController extends Controller
         // Segera perbarui cache status kuis dan kosongkan hitungan ruang tunggu
         cache()->put("quiz_{$quiz->id}_status", 'waiting', 120);
         cache()->forget("quiz_{$quiz->id}_waiting_count");
+        cache()->forget("quiz_{$quiz->id}_s{$currentSession}_waiting_count");
+        cache()->forget("quiz_{$quiz->id}_s{$nextSession}_waiting_count");
 
         $msg = "Sesi kuis berhasil dibuka kembali ke Ruang Tunggu (Sesi {$nextSession}).";
 

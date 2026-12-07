@@ -76,6 +76,11 @@
     select:not([multiple]):not(.no-cyber-select) option:disabled {
         color: #6B7280 !important;
     }
+    html:not(.dark) .cyber-select option,
+    html:not(.dark) select:not([multiple]):not(.no-cyber-select) option {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+    }
 
     /* Minimal / Unstyled select for badge & compact inline controls */
     .no-cyber-select {

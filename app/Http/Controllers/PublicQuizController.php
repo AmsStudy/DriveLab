@@ -162,22 +162,17 @@ class PublicQuizController extends Controller
             ? max(1, (int) ($quiz->current_session ?? 1))
             : 1;
 
-        $ongoing = QuizAttempt::where('quiz_id', $quiz->id)
+        $ongoingQuery = QuizAttempt::where('quiz_id', $quiz->id)
             ->where('nim', $nim)
-            ->whereNull('completed_at')
-            ->latest()
-            ->first();
+            ->whereNull('completed_at');
+        if ($hasSessionColumn) {
+            $ongoingQuery->where('session_number', $currentSession);
+        }
+        $ongoing = $ongoingQuery->latest()->first();
 
         if ($ongoing) {
-            $updates = [];
             if ($kelas && empty($ongoing->kelas)) {
-                $updates['kelas'] = $kelas;
-            }
-            if ($hasSessionColumn && $quiz->isSessionWaiting() && (int) ($ongoing->session_number ?? 1) !== $currentSession) {
-                $updates['session_number'] = $currentSession;
-            }
-            if (!empty($updates)) {
-                $ongoing->update($updates);
+                $ongoing->update(['kelas' => $kelas]);
             }
             if ($quiz->isSessionWaiting()) {
                 session(['quiz_attempt_' . $quiz->id => $ongoing->id]);
@@ -228,6 +223,7 @@ class PublicQuizController extends Controller
         $attempt = QuizAttempt::create($attemptData);
 
         session(['quiz_attempt_' . $quiz->id => $attempt->id]);
+        cache()->forget("quiz_{$quiz->id}_s{$currentSession}_waiting_count");
 
         if ($quiz->isSessionWaiting()) {
             return redirect()->route('quiz.waiting', ['token' => $token, 'attempt' => $attempt->id]);
@@ -258,10 +254,8 @@ class PublicQuizController extends Controller
             $attempt->update(['last_heartbeat_at' => now()]);
         }
 
-        // Cache waiting count for 3 seconds so 300 polling users don't trigger 150 COUNT(*) queries per second
-        $waitingCount = cache()->remember("quiz_{$quiz->id}_waiting_count", 3, function () use ($quiz) {
-            return $quiz->attempts()->whereNull('completed_at')->count();
-        });
+        // Hitung peserta di ruang tunggu khusus sesi berjalan (di-cache 3 detik untuk efisiensi DB)
+        $waitingCount = $this->getSessionWaitingCount($quiz);
 
         return view('quiz.waiting', compact('quiz', 'attempt', 'waitingCount'));
     }
@@ -276,10 +270,8 @@ class PublicQuizController extends Controller
             $attempt->update(['last_heartbeat_at' => now()]);
         }
 
-        // Cache waiting count for 3 seconds so 300 polling users don't trigger 150 COUNT(*) queries per second
-        $waitingCount = cache()->remember("quiz_{$quiz->id}_waiting_count", 3, function () use ($quiz) {
-            return $quiz->attempts()->whereNull('completed_at')->count();
-        });
+        // Hitung peserta di ruang tunggu khusus sesi berjalan (di-cache 3 detik untuk efisiensi DB)
+        $waitingCount = $this->getSessionWaitingCount($quiz);
 
         if ($quiz->isSessionStarted()) {
             return response()->json([
@@ -790,9 +782,15 @@ class PublicQuizController extends Controller
             return redirect()->route('quiz.play', ['token' => $token, 'attempt' => $attempt->id]);
         }
 
-        // Calculate student rank
-        $betterCount = QuizAttempt::where('quiz_id', $quiz->id)
+        // Hitung peringkat & leaderboard berdasarkan sesi attempt agar antar gelombang tidak saling bertabrakan
+        $hasSessionColumn = \Illuminate\Support\Facades\Schema::hasColumn('quiz_attempts', 'session_number');
+        $attemptSession = $hasSessionColumn ? max(1, (int) ($attempt->session_number ?? 1)) : 1;
+
+        $sessionCompletedQuery = QuizAttempt::where('quiz_id', $quiz->id)
             ->whereNotNull('completed_at')
+            ->when($hasSessionColumn, fn ($q) => $q->where('session_number', $attemptSession));
+
+        $betterCount = (clone $sessionCompletedQuery)
             ->where(function ($q) use ($attempt) {
                 $q->where('score', '>', $attempt->score)
                   ->orWhere(function ($sub) use ($attempt) {
@@ -803,15 +801,12 @@ class PublicQuizController extends Controller
             ->count();
 
         $rank = $betterCount + 1;
-        $totalParticipants = QuizAttempt::where('quiz_id', $quiz->id)
-            ->whereNotNull('completed_at')
-            ->count();
+        $totalParticipants = (clone $sessionCompletedQuery)->count();
 
-        // Top 10 Leaderboard
+        // Top 10 Leaderboard (khusus sesi peserta ini)
         $leaderboard = null;
         if ($quiz->show_leaderboard) {
-            $leaderboard = QuizAttempt::where('quiz_id', $quiz->id)
-                ->whereNotNull('completed_at')
+            $leaderboard = (clone $sessionCompletedQuery)
                 ->orderByDesc('score')
                 ->orderBy('duration_seconds')
                 ->limit(10)
@@ -857,6 +852,20 @@ class PublicQuizController extends Controller
         if (!$sessionAttemptId && !app()->runningUnitTests()) {
             abort(403, 'Sesi pengerjaan kuis tidak ditemukan. Silakan mulai kuis melalui halaman resmi.');
         }
+    }
+
+    private function getSessionWaitingCount(Quiz $quiz): int
+    {
+        $hasSessionColumn = \Illuminate\Support\Facades\Schema::hasColumn('quiz_attempts', 'session_number')
+            && \Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session');
+        $currentSession = $hasSessionColumn ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+
+        return cache()->remember("quiz_{$quiz->id}_s{$currentSession}_waiting_count", 3, function () use ($quiz, $hasSessionColumn, $currentSession) {
+            return $quiz->attempts()
+                ->whereNull('completed_at')
+                ->when($hasSessionColumn, fn ($q) => $q->where('session_number', $currentSession))
+                ->count();
+        });
     }
 
     private function finalizeAttempt(QuizAttempt $attempt, array $userAnswers): void

@@ -37,7 +37,7 @@
                 Bank Soal
             </a>
 
-            @if($totalParticipants > 0)
+            @if($allParticipantsCount > 0)
                 @if($quiz->hasClasses())
                     {{-- Dropdown Export CSV per Kelas --}}
                     <div class="relative inline-block text-left" x-data="{ open: false }">
@@ -55,16 +55,24 @@
                              x-transition:leave-start="transform opacity-100 scale-100 translate-y-0"
                              x-transition:leave-end="transform opacity-0 scale-95 -translate-y-1"
                              class="absolute right-0 mt-2 w-60 min-w-[220px] rounded-2xl shadow-xl shadow-gray-200/60 dark:shadow-[0_20px_30px_-10px_rgba(0,0,0,0.8),0_0_15px_rgba(16,185,129,0.08)] py-2 z-50 border border-gray-200/90 dark:border-emerald-500/25 bg-white/95 dark:bg-[#0F1713] backdrop-blur-md">
-                            <a href="{{ route('admin.quizzes.export-csv', $quiz) }}"
+                            @php $sessionQuery = ($selectedSession !== 'all' && $selectedSession !== '') ? ['session' => $selectedSession] : []; @endphp
+                            <a href="{{ route('admin.quizzes.export-csv', array_merge(['quiz' => $quiz], $sessionQuery)) }}"
                                class="flex items-center justify-between gap-4 px-4 py-2 text-xs text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 font-semibold transition-colors"
                                style="gap:1rem;">
                                 <span>Semua Kelas</span>
                                 <span class="text-[11px] font-mono font-bold {{ $totalParticipants > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-600' }} ml-auto pl-2">{{ $totalParticipants }}</span>
                             </a>
                             <div class="border-t border-gray-100 dark:border-[#1A2820] my-1.5"></div>
-                            @foreach($quiz->getClassesList() as $cls)
-                                @php $cCount = $quiz->attempts()->whereNotNull('completed_at')->where('kelas', $cls)->count(); @endphp
-                                <a href="{{ route('admin.quizzes.export-csv', [$quiz, 'kelas' => $cls]) }}"
+                            @foreach($classes as $cls)
+                                @php
+                                    $cQuery = $quiz->attempts()->whereNotNull('completed_at')->where('kelas', $cls);
+                                    if ($selectedSession !== 'all' && $selectedSession !== '') {
+                                        $cTargetSess = $selectedSession === 'current' ? $currentSession : max(1, (int) $selectedSession);
+                                        $cQuery->where('session_number', $cTargetSess);
+                                    }
+                                    $cCount = $cQuery->count();
+                                @endphp
+                                <a href="{{ route('admin.quizzes.export-csv', array_merge(['quiz' => $quiz, 'kelas' => $cls], $sessionQuery)) }}"
                                    class="flex items-center justify-between gap-4 px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 transition-colors"
                                    style="gap:1rem;">
                                     <span>Kelas {{ $cls }}</span>
@@ -74,7 +82,7 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('admin.quizzes.export-csv', $quiz) }}"
+                    <a href="{{ route('admin.quizzes.export-csv', ($selectedSession !== 'all' && $selectedSession !== '') ? [$quiz, 'session' => $selectedSession] : $quiz) }}"
                        class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/15 dark:hover:bg-teal-500/25 border border-teal-200 dark:border-teal-500/30 text-teal-700 dark:text-teal-300 text-sm font-semibold shadow-sm transition-all flex items-center gap-2">
                         <svg class="w-4 h-4 fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                         Export CSV
@@ -284,13 +292,33 @@
                            class="w-full pl-9 pr-3 py-2 bg-[#090D0B] border border-[#1A2820] focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-sm text-gray-200 placeholder-gray-500">
                 </div>
 
-                @if($quiz->hasClasses())
+                {{-- Filter Sesi --}}
+                <div class="relative flex-shrink-0">
+                    <select name="session" onchange="this.form.submit()"
+                            class="cyber-select text-xs pl-3.5 pr-10 py-2 cursor-pointer">
+                        <option value="all" {{ $selectedSession === 'all' || !$selectedSession ? 'selected' : '' }}>Semua Sesi ({{ $allParticipantsCount }})</option>
+                        @foreach($sessions as $sess)
+                            <option value="{{ $sess['number'] }}" {{ (string) $selectedSession === (string) $sess['number'] ? 'selected' : '' }}>
+                                Sesi {{ $sess['number'] }} ({{ $sess['count'] }} Peserta){{ $sess['number'] === $currentSession ? ' • Aktif' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                @if(count($classes) > 0)
                     <div class="relative flex-shrink-0">
                         <select name="kelas" onchange="this.form.submit()"
                                 class="cyber-select text-xs pl-3.5 pr-10 py-2 cursor-pointer">
                             <option value="all" {{ request('kelas') === 'all' || !request('kelas') ? 'selected' : '' }}>Semua Kelas ({{ $totalParticipants }})</option>
-                            @foreach($quiz->getClassesList() as $cls)
-                                @php $clsCount = $quiz->attempts()->whereNotNull('completed_at')->where('kelas', $cls)->count(); @endphp
+                            @foreach($classes as $cls)
+                                @php
+                                    $clsQuery = $quiz->attempts()->whereNotNull('completed_at')->where('kelas', $cls);
+                                    if ($selectedSession !== 'all' && $selectedSession !== '') {
+                                        $clsTargetSess = $selectedSession === 'current' ? $currentSession : max(1, (int) $selectedSession);
+                                        $clsQuery->where('session_number', $clsTargetSess);
+                                    }
+                                    $clsCount = $clsQuery->count();
+                                @endphp
                                 <option value="{{ $cls }}" {{ request('kelas') === $cls ? 'selected' : '' }}>Kelas {{ $cls }} ({{ $clsCount }})</option>
                             @endforeach
                         </select>
@@ -302,7 +330,7 @@
                     Cari
                 </button>
 
-                @if(request('search') || (request('kelas') && request('kelas') !== 'all'))
+                @if(request('search') || (request('kelas') && request('kelas') !== 'all') || (request('session') && request('session') !== 'all'))
                     <a href="{{ route('admin.quizzes.results', $quiz) }}" class="text-xs text-gray-400 hover:text-emerald-400 transition-colors">
                         Reset
                     </a>

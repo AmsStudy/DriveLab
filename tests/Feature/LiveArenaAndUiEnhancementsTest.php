@@ -376,4 +376,125 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         $this->assertContains('Andi S1 A1', $namesAllA1);
         $this->assertContains('Citra S2 A1', $namesAllA1);
     }
+
+    public function test_multi_session_isolation_waiting_count_results_and_reset_attempts(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Isolasi Multi Sesi',
+            'session_status'     => 'waiting',
+            'current_session'    => 2,
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+            'show_leaderboard'   => true,
+            'classes'            => ['A1', 'A2'],
+        ]);
+
+        // Sesi 1: 1 selesai + 1 tertinggal belum submit
+        QuizAttempt::create([
+            'quiz_id'          => $quiz->id,
+            'session_number'   => 1,
+            'nim'              => '13020230001',
+            'student_name'     => 'Juara Sesi 1',
+            'kelas'            => 'A1',
+            'score'            => 100,
+            'duration_seconds' => 60,
+            'started_at'       => now()->subHour(),
+            'completed_at'     => now()->subMinutes(50),
+        ]);
+        QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 1,
+            'nim'            => '13020230002',
+            'student_name'   => 'Tertinggal Sesi 1',
+            'kelas'          => 'A2',
+            'started_at'     => now()->subHour(),
+        ]);
+
+        // Sesi 2: mahasiswa bergabung -> harus dapat attempt baru sesi 2 dan waitingCount hanya 1 (bukan 2)
+        $joinRes = $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'   => '13020230002',
+            'nama'  => 'Mahasiswa Sesi 2',
+            'kelas' => 'A2',
+        ]);
+        $s2Attempt = QuizAttempt::where('quiz_id', $quiz->id)
+            ->where('session_number', 2)
+            ->where('nim', '13020230002')
+            ->first();
+        $this->assertNotNull($s2Attempt);
+        $joinRes->assertRedirect(route('quiz.waiting', ['token' => $quiz->unique_token, 'attempt' => $s2Attempt->id]));
+
+        $waitStatus = $this->withSession(['quiz_attempt_' . $quiz->id => $s2Attempt->id])
+            ->getJson(route('quiz.waiting.status', ['token' => $quiz->unique_token, 'attempt' => $s2Attempt->id]))
+            ->assertOk();
+        $waitStatus->assertJsonPath('waiting_count', 1);
+
+        // Selesaikan Sesi 2 dan cek ranking publik khusus sesi 2 (rank #1 dari 1 peserta, bukan tercampur Sesi 1)
+        $s2Attempt->update([
+            'score'            => 75,
+            'duration_seconds' => 120,
+            'completed_at'     => now(),
+        ]);
+        $publicResults = $this->withSession(['quiz_attempt_' . $quiz->id => $s2Attempt->id])
+            ->get(route('quiz.results', ['token' => $quiz->unique_token, 'attempt' => $s2Attempt->id]))
+            ->assertOk();
+        $publicResults->assertViewHas('rank', 1);
+        $publicResults->assertViewHas('totalParticipants', 1);
+
+        // Admin filter hasil per sesi dan kelas + export CSV per sesi
+        $adminResultsS2 = $this->actingAs($this->admin)
+            ->get(route('admin.quizzes.results', [$quiz, 'session' => 2]))
+            ->assertOk();
+        $adminResultsS2->assertViewHas('totalParticipants', 1);
+        $adminResultsS2->assertSee('Mahasiswa Sesi 2');
+        $adminResultsS2->assertDontSee('Juara Sesi 1');
+
+        $csvS2 = $this->actingAs($this->admin)
+            ->get(route('admin.quizzes.export-csv', [$quiz, 'session' => 2]))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('Mahasiswa Sesi 2', $csvS2);
+        $this->assertStringNotContainsString('Juara Sesi 1', $csvS2);
+
+        // Reset all attempts juga harus mengembalikan session_status ke 'waiting' dan current_session ke 1
+        $quiz->update(['session_status' => 'ended']);
+        $this->actingAs($this->admin)
+            ->delete(route('admin.quizzes.reset-attempts', $quiz))
+            ->assertRedirect();
+        $quiz->refresh();
+        $this->assertEquals(1, $quiz->current_session);
+        $this->assertEquals('waiting', $quiz->session_status);
+    }
+
+    public function test_track_task_handles_multi_link_and_masks_raw_text_answers(): void
+    {
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Track Task Test',
+            'kode_unik'             => 'TRK-001',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['link', 'text'],
+            'is_active'             => true,
+        ]);
+
+        Submission::create([
+            'soal_id'         => $soal->id,
+            'nim'             => '13020230777',
+            'nama'            => 'Rizal Mahasiswa',
+            'submission_type' => 'composite',
+            'link_url'        => json_encode(['https://github.com/u/a', 'https://github.com/u/b']),
+            'text_content'    => 'Isi jawaban rahasia mahasiswa',
+        ]);
+
+        $res = $this->getJson(route('soal.trackTask', ['nim' => '13020230777']))
+            ->assertOk();
+
+        $item = $res->json('data.0');
+        $this->assertEquals('https://github.com/u/a', $item['link_url']);
+        $this->assertStringContainsString('2 tautan link', $item['file_name']);
+        $this->assertStringContainsString('Jawaban Teks Tersimpan', $item['file_name']);
+        $this->assertStringNotContainsString('Isi jawaban rahasia mahasiswa', $item['file_name']);
+    }
 }

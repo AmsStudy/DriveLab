@@ -658,14 +658,19 @@ class SoalController extends Controller
                 $kontenParts = [];
                 if ($sub->hasFile()) {
                     $fileNames = $sub->getFilesList()->pluck('file_original_name')->filter()->implode(', ');
-                    $kontenParts[] = 'File: ' . ($fileNames ?: ($sub->file_original_name ?: ($sub->file_path ? basename($sub->file_path) : 'Berkas')));
+                    $fileLabel = $fileNames ?: ($sub->file_original_name ?: ($sub->file_path ? basename($sub->file_path) : 'Berkas'));
+                    $kontenParts[] = 'File: ' . $this->sanitizeCsvCell($fileLabel);
                 }
                 if ($sub->hasLink()) {
-                    $allLinks = collect($sub->getLinksList())->pluck('url')->implode(' | ');
+                    $allLinks = collect($sub->getLinksList())
+                        ->pluck('url')
+                        ->map(fn ($u) => $this->sanitizeCsvCell($u))
+                        ->implode(' | ');
                     $kontenParts[] = 'Link: ' . $allLinks;
                 }
                 if ($sub->hasText()) {
-                    $kontenParts[] = 'Teks: ' . preg_replace('/\s+/', ' ', trim($sub->text_content));
+                    $cleanText = preg_replace('/\s+/', ' ', trim($sub->text_content));
+                    $kontenParts[] = 'Teks: ' . $this->sanitizeCsvCell($cleanText);
                 }
                 $konten = !empty($kontenParts) ? implode(' | ', $kontenParts) : '-';
 
@@ -830,12 +835,11 @@ class SoalController extends Controller
                             $cleanStem = $cleanStem ?: 'berkas';
 
                             $baseFileName = $ext ? "{$cleanStem}.{$ext}" : $cleanStem;
-                            $formattedName = "{$filePrefix}_{$baseFileName}";
-                            $entryName = $folderPrefix . $formattedName;
+                            $entryName = $folderPrefix . $baseFileName;
                             $c = 1;
                             while (isset($usedNames[$entryName])) {
-                                $formattedName = $ext ? "{$filePrefix}_{$cleanStem}_{$c}.{$ext}" : "{$filePrefix}_{$cleanStem}_{$c}";
-                                $entryName = $folderPrefix . $formattedName;
+                                $altName = $ext ? "{$cleanStem}_{$c}.{$ext}" : "{$cleanStem}_{$c}";
+                                $entryName = $folderPrefix . $altName;
                                 $c++;
                             }
                             $usedNames[$entryName] = true;
@@ -954,11 +958,10 @@ class SoalController extends Controller
                     $cleanStem = $cleanStem ?: 'berkas';
 
                     $baseFileName = $ext ? "{$cleanStem}.{$ext}" : $cleanStem;
-                    $formattedName = "{$filePrefix}_{$baseFileName}";
-                    $name = $formattedName;
+                    $name = $baseFileName;
                     $k = 1;
                     while (isset($usedFileNames[$name])) {
-                        $name = $ext ? "{$filePrefix}_{$cleanStem}_{$k}.{$ext}" : "{$filePrefix}_{$cleanStem}_{$k}";
+                        $name = $ext ? "{$cleanStem}_{$k}.{$ext}" : "{$cleanStem}_{$k}";
                         $k++;
                     }
                     $usedFileNames[$name] = true;

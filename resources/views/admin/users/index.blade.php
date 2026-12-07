@@ -13,8 +13,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email..."
-                   class="w-full pr-3.5 border text-gray-100 rounded-xl py-2 text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
-                   style="background-color:#090D0B;border-color:#1A2820;padding-left:2.5rem !important;">
+                   class="w-full pl-10 pr-3.5 bg-white dark:bg-[#090D0B] border border-gray-300 dark:border-[#1A2820] text-gray-900 dark:text-gray-100 rounded-xl py-2 text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors shadow-xs dark:shadow-none">
         </div>
         <select name="status"
                 class="cyber-select text-sm pl-3.5 pr-10 py-2">
@@ -29,10 +28,7 @@
         </button>
         @if(request()->hasAny(['search','status']))
             <a href="{{ route('admin.users.index') }}"
-               class="px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0"
-               style="background:#1A2820;color:#9CA3AF;"
-               onmouseover="this.style.background='#25382D';this.style.color='#d1d5db'"
-               onmouseout="this.style.background='#1A2820';this.style.color='#9CA3AF'">Reset</a>
+               class="px-3.5 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 border border-gray-300 dark:border-[#25382D] bg-white hover:bg-gray-100 dark:bg-[#1A2820] dark:hover:bg-[#25382D] text-gray-700 hover:text-gray-900 dark:text-[#9CA3AF] dark:hover:text-gray-200 shadow-xs dark:shadow-none">Reset</a>
         @endif
     </form>
 

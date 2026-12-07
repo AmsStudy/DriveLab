@@ -759,11 +759,28 @@ class SoalAccessController extends Controller
             ->get();
 
         $formatted = $submissions->map(function ($sub) {
-            $identifier = match ($sub->submission_type) {
-                'link' => $sub->link_url,
-                'text' => \Illuminate\Support\Str::limit($sub->text_content, 40),
-                default => $sub->file_original_name,
-            };
+            $linksList = $sub->getLinksList();
+            $firstLinkUrl = $linksList[0]['url'] ?? null;
+
+            $parts = [];
+            if ($sub->hasFile()) {
+                $fCount = $sub->getFilesCount();
+                $parts[] = $fCount > 1
+                    ? "{$fCount} berkas"
+                    : ($sub->file_original_name ?: '1 berkas');
+            }
+            if ($sub->hasLink()) {
+                $lCount = count($linksList);
+                $parts[] = $lCount > 1
+                    ? "{$lCount} tautan link"
+                    : ($firstLinkUrl ?: '1 tautan link');
+            }
+            if ($sub->hasText()) {
+                // Lindungi isi jawaban teks agar tidak terbaca pihak lain hanya dari tebakan NIM
+                $parts[] = 'Jawaban Teks Tersimpan';
+            }
+
+            $identifier = !empty($parts) ? implode(' + ', $parts) : 'Tugas Tersimpan';
 
             return [
                 'id'              => $sub->id,
@@ -772,7 +789,7 @@ class SoalAccessController extends Controller
                 'kelas'           => $sub->kelas,
                 'submission_type' => $sub->submission_type ?? 'file',
                 'file_name'       => $identifier,
-                'link_url'        => $sub->link_url,
+                'link_url'        => $firstLinkUrl,
                 'created_at'      => $sub->created_at->format('Y-m-d H:i:s'),
             ];
         });

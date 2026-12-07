@@ -1402,11 +1402,13 @@
                 (select.classList.contains('text-xs') ? 'text-xs py-2 px-3.5 ' : 'text-sm py-2 px-3.5 ');
 
             const labelSpan = document.createElement('span');
-            labelSpan.className = 'truncate ' + (selectedOption && selectedOption.value ? 'text-gray-100 font-semibold' : 'text-gray-400');
+            labelSpan.className = 'truncate ' + (selectedOption && selectedOption.value
+                ? 'text-gray-800 dark:text-gray-100 font-semibold'
+                : 'text-gray-500 dark:text-gray-400');
             labelSpan.textContent = selectedOption ? selectedOption.textContent : 'Pilih...';
 
             const chevron = document.createElement('div');
-            chevron.className = 'chevron-icon text-emerald-400 transition-transform duration-200 flex-shrink-0';
+            chevron.className = 'chevron-icon text-emerald-600 dark:text-emerald-400 transition-transform duration-200 flex-shrink-0';
             chevron.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>`;
 
             trigger.appendChild(labelSpan);
@@ -1425,14 +1427,27 @@
                     const item = document.createElement('button');
                     item.type = 'button';
                     item.className = 'cyber-dropdown-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition-all cursor-pointer mb-1 ' +
-                        (isSelected ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30' : 'text-gray-300 hover:bg-emerald-500/10 hover:text-emerald-300');
+                        (isSelected
+                            ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-500/30'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300');
 
                     const itemContent = document.createElement('span');
                     itemContent.className = 'flex items-center gap-2 min-w-0 pr-2';
-                    itemContent.innerHTML = `<span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${isSelected ? 'bg-emerald-400 shadow-[0_0_8px_#10B981]' : 'bg-gray-600'}"></span><span class="break-words leading-snug">${opt.textContent}</span>`;
+
+                    const dot = document.createElement('span');
+                    dot.className = 'w-1.5 h-1.5 rounded-full flex-shrink-0 ' + (isSelected
+                        ? 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_#10B981]'
+                        : 'bg-gray-300 dark:bg-gray-600');
+
+                    const optText = document.createElement('span');
+                    optText.className = 'break-words leading-snug text-left';
+                    optText.textContent = opt.textContent;
+
+                    itemContent.appendChild(dot);
+                    itemContent.appendChild(optText);
 
                     const checkIcon = document.createElement('span');
-                    checkIcon.className = 'check-icon flex-shrink-0 self-center ' + (isSelected ? 'text-emerald-400' : 'opacity-0');
+                    checkIcon.className = 'check-icon flex-shrink-0 self-center ' + (isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-0');
                     checkIcon.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
 
                     item.appendChild(itemContent);
@@ -1443,7 +1458,9 @@
                         select.selectedIndex = idx;
                         select.value = opt.value;
                         labelSpan.textContent = opt.textContent;
-                        labelSpan.className = 'truncate ' + (opt.value ? 'text-gray-100 font-semibold' : 'text-gray-400');
+                        labelSpan.className = 'truncate ' + (opt.value
+                            ? 'text-gray-800 dark:text-gray-100 font-semibold'
+                            : 'text-gray-500 dark:text-gray-400');
 
                         closeMenu();
 
@@ -1507,7 +1524,9 @@
                 const current = select.options[select.selectedIndex];
                 if (current) {
                     labelSpan.textContent = current.textContent;
-                    labelSpan.className = 'truncate ' + (current.value ? 'text-gray-100 font-semibold' : 'text-gray-400');
+                    labelSpan.className = 'truncate ' + (current.value
+                        ? 'text-gray-800 dark:text-gray-100 font-semibold'
+                        : 'text-gray-500 dark:text-gray-400');
                 }
             });
 
