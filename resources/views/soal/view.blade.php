@@ -2694,25 +2694,16 @@ html:not(.dark) .soal-lock-btn-secondary:hover {
                             @if($soal->hasClasses())
                             <div class="field-group" x-data="{
                                 open: false,
-                                selected: (function() {
-                                    try {
-                                        const sk = localStorage.getItem('labsoal_student_kelas');
-                                        return (sk && @js($soal->getClassesList()).includes(sk)) ? sk : '';
-                                    } catch(e) { return ''; }
-                                })(),
+                                selected: '',
                                 selectedLabel: '— Pilih Kelas Anda —',
                                 init() {
-                                    if (this.selected) {
-                                        this.selectedLabel = 'Kelas ' + this.selected;
-                                        const hiddenEl = document.getElementById('sub_kelas');
-                                        if (hiddenEl) hiddenEl.value = this.selected;
-                                    }
+                                    const hiddenEl = document.getElementById('sub_kelas');
+                                    if (hiddenEl) hiddenEl.value = '';
                                 },
                                 selectClass(val, label) {
                                     this.selected = val;
                                     this.selectedLabel = label;
                                     this.open = false;
-                                    try { localStorage.setItem('labsoal_student_kelas', val); } catch(e) {}
                                     const hiddenEl = document.getElementById('sub_kelas');
                                     if (hiddenEl) {
                                         hiddenEl.value = val;
@@ -3662,7 +3653,6 @@ function checkExistingSubmission(nim) {
 
             if (namaEl && !namaEl.value) {
                 namaEl.value = data.nama;
-                localStorage.setItem('labsoal_student_nama', data.nama);
             }
 
             // Isi ulang input tautan jika pengguna belum mengetikkan tautan baru
@@ -3704,11 +3694,14 @@ function checkExistingSubmission(nim) {
     .catch(() => {});
 }
 
-// Inisialisasi Auto-Fill Identitas dari localStorage
+// Inisialisasi Form Pengumpulan Tugas (Tanpa Auto-Fill localStorage agar aman di komputer lab bersama)
 document.addEventListener('DOMContentLoaded', function() {
-    const storedNim = localStorage.getItem('labsoal_student_nim');
-    const storedNama = localStorage.getItem('labsoal_student_nama');
-    const storedKelas = localStorage.getItem('labsoal_student_kelas');
+    // Bersihkan sisa cache identitas lama bila pernah tersimpan di browser komputer lab
+    try {
+        localStorage.removeItem('labsoal_student_nim');
+        localStorage.removeItem('labsoal_student_nama');
+        localStorage.removeItem('labsoal_student_kelas');
+    } catch (e) {}
 
     const nimInput = document.getElementById('sub_nim');
     const namaInput = document.getElementById('sub_nama');
@@ -3732,48 +3725,35 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (nimInput) {
-        if (!nimInput.value && storedNim) nimInput.value = storedNim;
         updateSubNimFeedback(nimInput);
 
         nimInput.addEventListener('input', function() {
             updateSubNimFeedback(this);
             const val = this.value.trim();
-            localStorage.setItem('labsoal_student_nim', val);
             clearTimeout(checkNimTimeout);
-            if (val.length === 11) {
+            if (val.length >= 9) {
                 checkNimTimeout = setTimeout(() => checkExistingSubmission(val), 350);
+            } else {
+                checkExistingSubmission('');
             }
         });
         nimInput.addEventListener('change', function() {
             updateSubNimFeedback(this);
             const val = this.value.trim();
-            localStorage.setItem('labsoal_student_nim', val);
-            if (val.length === 11) {
+            if (val.length >= 9) {
                 checkExistingSubmission(val);
+            } else {
+                checkExistingSubmission('');
             }
         });
-        if (nimInput.value && nimInput.value.length === 11) {
-            checkExistingSubmission(nimInput.value.trim());
-        }
     }
 
     if (namaInput) {
-        if (!namaInput.value && storedNama) namaInput.value = storedNama;
         namaInput.addEventListener('input', function() {
-            localStorage.setItem('labsoal_student_nama', this.value.trim());
             if (nimInput && nimInput.value.trim().length >= 9) {
                 clearTimeout(checkNimTimeout);
                 checkNimTimeout = setTimeout(() => checkExistingSubmission(nimInput.value.trim()), 450);
             }
-        });
-    }
-
-    if (kelasInput) {
-        if (!kelasInput.value && storedKelas) {
-            kelasInput.value = storedKelas;
-        }
-        kelasInput.addEventListener('change', function() {
-            localStorage.setItem('labsoal_student_kelas', this.value.trim());
         });
     }
 
@@ -4085,15 +4065,9 @@ document.getElementById('submission-form').addEventListener('submit', async func
         }
 
         if (xhr.status >= 200 && xhr.status < 300) {
-            // Simpan identitas mahasiswa agar tidak perlu ketik ulang
             const nimVal = document.getElementById('sub_nim')?.value.trim();
-            const namaVal = document.getElementById('sub_nama')?.value.trim();
-            const kelasVal = document.getElementById('sub_kelas')?.value.trim();
-            if (nimVal) localStorage.setItem('labsoal_student_nim', nimVal);
-            if (namaVal) localStorage.setItem('labsoal_student_nama', namaVal);
-            if (kelasVal) localStorage.setItem('labsoal_student_kelas', kelasVal);
 
-            // Bersihkan hanya input materi tugas (file/link/text), pertahankan identitas
+            // Bersihkan input materi tugas (file/link/text) tanpa menyimpan session browser
             if (fileInput) fileInput.value = '';
             selectedFiles = [];
             renderSelectedFilesUI();
