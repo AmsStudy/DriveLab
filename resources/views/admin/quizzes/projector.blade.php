@@ -318,6 +318,8 @@
                             LIVE ARENA
                         </span>
                     </template>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-emerald-300 border border-slate-300 dark:border-white/15"
+                          x-text="activeSessionBadgeText"></span>
                     <span class="text-xs text-slate-500 dark:text-gray-400 font-mono tracking-tight" x-text="syncCounterText"></span>
                 </div>
                 <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate heading-font tracking-tight mt-0.5" title="{{ $quiz->title }}">
@@ -373,9 +375,23 @@
                 <span class="hidden sm:inline">Selebrasi</span>
             </button>
 
+            {{-- Session Filter --}}
+            <div class="relative">
+                <select x-model="selectedSession" @change="onFilterChange()"
+                        class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-sm"
+                        title="Filter Tampilan Berdasarkan Sesi">
+                    <option value="current" x-text="'Sesi Berjalan (Sesi ' + currentSession + ')'"></option>
+                    <template x-for="sess in availableSessions" :key="sess.number">
+                        <option :value="String(sess.number)"
+                                x-text="'Sesi ' + sess.number + ' (' + sess.count + ' Peserta)' + (sess.number === currentSession ? ' • Aktif' : '')"></option>
+                    </template>
+                    <option value="all">Semua Sesi</option>
+                </select>
+            </div>
+
             @if($quiz->hasClasses())
                 <div class="relative">
-                    <select x-model="selectedKelas" @change="fetchLeaderboard(true)"
+                    <select x-model="selectedKelas" @change="onFilterChange()"
                             class="bg-white dark:bg-[#090D0B] border border-slate-300 dark:border-white/20 focus:border-emerald-500 rounded-xl text-xs text-slate-800 dark:text-emerald-400 px-2.5 py-1.5 font-bold cursor-pointer shadow-sm">
                         <option value="">Semua Kelas</option>
                         @foreach($quiz->getClassesList() as $cls)
@@ -452,16 +468,27 @@
             </div>
         </template>
 
-        {{-- Empty State (Belum ada peserta sama sekali) --}}
+        {{-- Empty State (Belum ada peserta pada sesi/filter terpilih) --}}
         <template x-if="!isLoading && leaderboard.length === 0">
             <div class="py-20 text-center max-w-lg mx-auto">
                 <div class="w-20 h-20 rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 flex items-center justify-center text-4xl mx-auto mb-4 animate-pulse shadow-lg shadow-amber-500/10">
                     🏁
                 </div>
-                <h3 class="text-2xl font-black text-slate-900 dark:text-white heading-font tracking-tight">Arena Belum Memiliki Peserta</h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-gray-400 mt-2 leading-relaxed">
-                    Belum ada mahasiswa yang memulai ujian ini. Minta peserta memasukkan kode akses dan menekan mulai kuis untuk tampil di papan live leaderboard.
+                <h3 class="text-2xl font-black text-slate-900 dark:text-white heading-font tracking-tight"
+                    x-text="selectedSession === 'current' ? 'Sesi ' + currentSession + ' Belum Memiliki Peserta' : 'Arena Belum Memiliki Peserta'"></h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-gray-400 mt-2 leading-relaxed"
+                   x-text="selectedSession === 'current' && totalAllSessionsStudents > 0
+                        ? 'Menampilkan sesi yang sedang berjalan (Sesi ' + currentSession + '). Belum ada peserta yang masuk pada sesi ini. Peserta sesi sebelumnya tetap tersimpan dan dapat dilihat melalui filter sesi.'
+                        : 'Belum ada mahasiswa yang memulai ujian pada filter ini. Minta peserta memasukkan kode akses dan menekan mulai kuis untuk tampil di papan live leaderboard.'">
                 </p>
+                <template x-if="selectedSession !== 'all' && totalAllSessionsStudents > 0">
+                    <div class="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
+                        <button type="button" @click="selectedSession = 'all'; onFilterChange()"
+                                class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-all cursor-pointer">
+                            📋 Tampilkan Semua Sesi (<span x-text="totalAllSessionsStudents"></span> Peserta)
+                        </button>
+                    </div>
+                </template>
             </div>
         </template>
 
@@ -833,7 +860,11 @@
             return {
                 theme: localStorage.getItem('projector_arena_theme') || 'dark',
                 quizTitle: @json($quiz->title),
-                sessionStatus: 'started',
+                sessionStatus: @json($quiz->session_status ?? 'waiting'),
+                currentSession: {{ (int) ($currentSession ?? 1) }},
+                selectedSession: 'current',
+                availableSessions: @json($sessions ?? [['number' => 1, 'count' => 0]]),
+                totalAllSessionsStudents: {{ (int) ($quiz->attempts_count ?? 0) }},
                 totalStudents: 0,
                 totalCompleted: 0,
                 totalQuestions: {{ (int) $quiz->questions_count }},
@@ -894,6 +925,17 @@
                     return `Pembaruan dalam ${this.syncSecondsLeft}s`;
                 },
 
+                get activeSessionBadgeText() {
+                    if (this.selectedSession === 'all') return 'Semua Sesi';
+                    if (this.selectedSession === 'current') return `Sesi ${this.currentSession} (Berjalan)`;
+                    return `Sesi ${this.selectedSession}`;
+                },
+
+                onFilterChange() {
+                    this.previousRanks = {};
+                    this.fetchLeaderboard(true);
+                },
+
                 get activeChallengersCount() {
                     return Math.max(0, this.leaderboard.length - 3);
                 },
@@ -909,6 +951,7 @@
 
                     try {
                         const url = new URL('{{ route('admin.quizzes.projector.data', $quiz) }}', window.location.origin);
+                        url.searchParams.set('session', this.selectedSession || 'current');
                         if (this.selectedKelas) {
                             url.searchParams.set('kelas', this.selectedKelas);
                         }
@@ -924,7 +967,21 @@
                         const data = await res.json();
 
                         if (data.success) {
+                            const prevCurrentSession = this.currentSession;
                             this.sessionStatus = data.session_status;
+                            if (data.current_session) {
+                                this.currentSession = parseInt(data.current_session, 10);
+                            }
+                            if (Array.isArray(data.sessions)) {
+                                this.availableSessions = data.sessions;
+                            }
+                            if (typeof data.total_all_sessions_students !== 'undefined') {
+                                this.totalAllSessionsStudents = data.total_all_sessions_students;
+                            }
+                            if (this.selectedSession === 'current' && prevCurrentSession !== this.currentSession) {
+                                this.previousRanks = {};
+                            }
+
                             this.totalStudents = data.total_students;
                             this.totalCompleted = data.total_completed;
                             this.totalQuestions = data.total_questions;

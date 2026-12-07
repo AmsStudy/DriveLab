@@ -925,6 +925,9 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
         $quiz->attempts()->delete();
+        if (\Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session')) {
+            $quiz->update(['current_session' => 1]);
+        }
         return back()->with('success', 'Semua riwayat pengerjaan kuis ini telah direset!');
     }
 
@@ -1112,16 +1115,64 @@ class QuizController extends Controller
         ];
     }
 
+    protected function hasQuizSessionTrackingColumns(): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session')
+            && \Illuminate\Support\Facades\Schema::hasColumn('quiz_attempts', 'session_number');
+    }
+
+    protected function getQuizSessionsSummary(Quiz $quiz, int $currentSession): array
+    {
+        $rows = $quiz->attempts()
+            ->selectRaw('COALESCE(session_number, 1) as session_num, COUNT(*) as total')
+            ->groupBy('session_num')
+            ->orderBy('session_num')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $num = max(1, (int) $row->session_num);
+            $map[$num] = ($map[$num] ?? 0) + (int) $row->total;
+        }
+
+        if (!isset($map[$currentSession])) {
+            $map[$currentSession] = 0;
+        }
+
+        ksort($map);
+
+        $sessions = [];
+        foreach ($map as $num => $count) {
+            $sessions[] = [
+                'number' => $num,
+                'count'  => $count,
+            ];
+        }
+
+        return $sessions;
+    }
+
     public function projectorLeaderboard(Quiz $quiz)
     {
         $this->authorizeQuiz($quiz);
         $quiz->loadCount(['questions', 'attempts']);
-        return view('admin.quizzes.projector', compact('quiz'));
+
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+        $sessions = $hasSessionColumns
+            ? $this->getQuizSessionsSummary($quiz, $currentSession)
+            : [['number' => 1, 'count' => (int) $quiz->attempts_count]];
+
+        return view('admin.quizzes.projector', compact('quiz', 'currentSession', 'sessions'));
     }
 
     public function projectorLeaderboardData(Request $request, Quiz $quiz)
     {
         $this->authorizeQuiz($quiz);
+
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+        $sessionParam = (string) $request->input('session', 'current');
 
         $questions = $quiz->questions()->with('options')->get();
         $totalQuestions = $questions->count();
@@ -1144,6 +1195,12 @@ class QuizController extends Controller
         }
 
         $attemptsQuery = $quiz->attempts()->latest('started_at');
+        if ($hasSessionColumns && $sessionParam !== 'all') {
+            $targetSession = ($sessionParam === 'current' || $sessionParam === '')
+                ? $currentSession
+                : max(1, (int) $sessionParam);
+            $attemptsQuery->where('session_number', $targetSession);
+        }
         if ($request->filled('kelas') && $request->kelas !== 'all') {
             $attemptsQuery->where('kelas', $request->kelas);
         }
@@ -1244,16 +1301,24 @@ class QuizController extends Controller
             ->latest()
             ->first();
 
+        $sessionsSummary = $hasSessionColumns
+            ? $this->getQuizSessionsSummary($quiz, $currentSession)
+            : [['number' => 1, 'count' => $quiz->attempts()->count()]];
+
         return response()->json([
-            'success'             => true,
-            'quiz_title'          => $quiz->title,
-            'session_status'      => $quiz->session_status ?? 'waiting',
-            'total_students'      => count($sanitizedLeaderboard),
-            'total_completed'     => count(array_filter($sanitizedLeaderboard, fn($x) => $x['is_completed'])),
-            'total_questions'     => $totalQuestions,
-            'time_limit'          => $quiz->time_limit_minutes,
-            'leaderboard'         => $sanitizedLeaderboard,
-            'latest_announcement' => $latestAnnouncement ? [
+            'success'                     => true,
+            'quiz_title'                  => $quiz->title,
+            'session_status'              => $quiz->session_status ?? 'waiting',
+            'current_session'             => $currentSession,
+            'selected_session'            => $sessionParam ?: 'current',
+            'sessions'                    => $sessionsSummary,
+            'total_all_sessions_students' => $quiz->attempts()->count(),
+            'total_students'              => count($sanitizedLeaderboard),
+            'total_completed'             => count(array_filter($sanitizedLeaderboard, fn($x) => $x['is_completed'])),
+            'total_questions'             => $totalQuestions,
+            'time_limit'                  => $quiz->time_limit_minutes,
+            'leaderboard'                 => $sanitizedLeaderboard,
+            'latest_announcement'         => $latestAnnouncement ? [
                 'id'      => $latestAnnouncement->id,
                 'message' => $latestAnnouncement->message,
                 'type'    => $latestAnnouncement->type,
@@ -1266,29 +1331,52 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
-        $quiz->update([
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+
+        if ($hasSessionColumns) {
+            $hasCompletedInCurrent = $quiz->attempts()
+                ->where('session_number', $currentSession)
+                ->whereNotNull('completed_at')
+                ->exists();
+
+            if ($quiz->session_status === 'ended' || ($quiz->session_status === 'waiting' && $hasCompletedInCurrent)) {
+                $currentSession++;
+            }
+        }
+
+        $quizUpdate = [
             'session_status' => 'started',
             'starts_at'      => now(),
-        ]);
+        ];
+        if ($hasSessionColumns) {
+            $quizUpdate['current_session'] = $currentSession;
+        }
+        $quiz->update($quizUpdate);
 
         // Segera sinkronkan cache status agar seluruh browser mendeteksi instan
         cache()->put("quiz_{$quiz->id}_status", 'started', 120);
 
         // Atur started_at untuk seluruh attempt yang sedang menunggu agar timer mereka mulai dari detik ini
+        $attemptUpdate = [
+            'started_at'        => now(),
+            'last_heartbeat_at' => now(),
+        ];
+        if ($hasSessionColumns) {
+            $attemptUpdate['session_number'] = $currentSession;
+        }
         $quiz->attempts()
             ->whereNull('completed_at')
-            ->update([
-                'started_at'        => now(),
-                'last_heartbeat_at' => now(),
-            ]);
+            ->update($attemptUpdate);
 
         $msg = 'Kuis berhasil dimulai! Seluruh mahasiswa di ruang tunggu kini dapat mengerjakan soal secara serentak.';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
-                'success'        => true,
-                'session_status' => 'started',
-                'message'        => $msg,
+                'success'         => true,
+                'session_status'  => 'started',
+                'current_session' => $currentSession,
+                'message'         => $msg,
             ]);
         }
 
@@ -1403,21 +1491,40 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
-        $quiz->update([
+        $hasSessionColumns = $this->hasQuizSessionTrackingColumns();
+        $currentSession = $hasSessionColumns ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+        $nextSession = $currentSession;
+
+        if ($hasSessionColumns) {
+            $hasAttemptsInCurrent = $quiz->attempts()
+                ->where('session_number', $currentSession)
+                ->exists();
+
+            if ($quiz->session_status === 'ended' || $hasAttemptsInCurrent) {
+                $nextSession = $currentSession + 1;
+            }
+        }
+
+        $quizUpdate = [
             'session_status' => 'waiting',
-        ]);
+        ];
+        if ($hasSessionColumns) {
+            $quizUpdate['current_session'] = $nextSession;
+        }
+        $quiz->update($quizUpdate);
 
         // Segera perbarui cache status kuis dan kosongkan hitungan ruang tunggu
         cache()->put("quiz_{$quiz->id}_status", 'waiting', 120);
         cache()->forget("quiz_{$quiz->id}_waiting_count");
 
-        $msg = 'Sesi kuis berhasil direset kembali ke status Ruang Tunggu.';
+        $msg = "Sesi kuis berhasil dibuka kembali ke Ruang Tunggu (Sesi {$nextSession}).";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
-                'success'        => true,
-                'session_status' => 'waiting',
-                'message'        => $msg,
+                'success'         => true,
+                'session_status'  => 'waiting',
+                'current_session' => $nextSession,
+                'message'         => $msg,
             ]);
         }
 

@@ -157,6 +157,11 @@ class PublicQuizController extends Controller
         $kelas = $quiz->hasClasses() ? trim($validated['kelas']) : null;
 
         // Check if there's an ongoing uncompleted attempt for this NIM
+        $hasSessionColumn = \Illuminate\Support\Facades\Schema::hasColumn('quiz_attempts', 'session_number');
+        $currentSession = $hasSessionColumn && \Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session')
+            ? max(1, (int) ($quiz->current_session ?? 1))
+            : 1;
+
         $ongoing = QuizAttempt::where('quiz_id', $quiz->id)
             ->where('nim', $nim)
             ->whereNull('completed_at')
@@ -164,8 +169,15 @@ class PublicQuizController extends Controller
             ->first();
 
         if ($ongoing) {
+            $updates = [];
             if ($kelas && empty($ongoing->kelas)) {
-                $ongoing->update(['kelas' => $kelas]);
+                $updates['kelas'] = $kelas;
+            }
+            if ($hasSessionColumn && $quiz->isSessionWaiting() && (int) ($ongoing->session_number ?? 1) !== $currentSession) {
+                $updates['session_number'] = $currentSession;
+            }
+            if (!empty($updates)) {
+                $ongoing->update($updates);
             }
             if ($quiz->isSessionWaiting()) {
                 session(['quiz_attempt_' . $quiz->id => $ongoing->id]);
@@ -201,7 +213,7 @@ class PublicQuizController extends Controller
 
         $totalPoints = $quiz->questions()->sum('points');
 
-        $attempt = QuizAttempt::create([
+        $attemptData = [
             'quiz_id'               => $quiz->id,
             'nim'                   => $nim,
             'student_name'          => $nama,
@@ -209,7 +221,11 @@ class PublicQuizController extends Controller
             'total_points_possible' => $totalPoints,
             'started_at'            => now(),
             'last_heartbeat_at'     => now(),
-        ]);
+        ];
+        if ($hasSessionColumn) {
+            $attemptData['session_number'] = $currentSession;
+        }
+        $attempt = QuizAttempt::create($attemptData);
 
         session(['quiz_attempt_' . $quiz->id => $attempt->id]);
 

@@ -13,6 +13,7 @@ class QuizAttempt extends Model
 
     protected $fillable = [
         'quiz_id',
+        'session_number',
         'nim',
         'student_name',
         'kelas',
@@ -36,6 +37,7 @@ class QuizAttempt extends Model
     ];
 
     protected $casts = [
+        'session_number'        => 'integer',
         'score'                 => 'decimal:2',
         'total_points_earned'   => 'integer',
         'total_points_possible' => 'integer',
