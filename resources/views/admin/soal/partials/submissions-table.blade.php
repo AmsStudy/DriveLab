@@ -12,10 +12,10 @@
             <thead class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider sticky top-0 z-10 shadow-sm bg-gray-50/90 dark:bg-[#090D0B] border-b border-gray-200 dark:border-[#1A2820] backdrop-blur-sm">
                 <tr>
                     <th class="px-6 py-3.5 text-left font-semibold">Mahasiswa</th>
-                    <th class="px-4 py-3.5 text-left font-semibold">Kelas</th>
-                    <th class="px-4 py-3.5 text-left font-semibold">Tipe</th>
-                    <th class="px-4 py-3.5 text-left font-semibold">Waktu Pengumpulan</th>
-                    <th class="px-4 py-3.5 text-center font-semibold">Aksi</th>
+                    <th class="px-4 py-3.5 text-left font-semibold whitespace-nowrap">Kelas</th>
+                    <th class="px-4 py-3.5 text-left font-semibold w-[240px]">Tipe</th>
+                    <th class="px-4 py-3.5 text-left font-semibold whitespace-nowrap">Waktu Pengumpulan</th>
+                    <th class="px-4 py-3.5 text-center font-semibold whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-[#1A2820]" id="submissionsTableBody">
@@ -65,8 +65,8 @@
                     </td>
 
                     {{-- Submission Type Badge (Mendukung Multi-Komponen / Komposit dengan Aksi Langsung) --}}
-                    <td class="px-4 py-3.5 text-xs">
-                        <div class="flex flex-col gap-1.5 items-start">
+                    <td class="px-4 py-3.5 text-xs w-[240px] max-w-[240px]">
+                        <div class="flex flex-col gap-1.5 items-start w-full min-w-0">
                             {{-- 1. Komponen Berkas Fisik (Dapat diklik langsung untuk pratinjau PDF / Gambar) --}}
                             @if($sub->hasFile())
                                 @php
@@ -76,12 +76,12 @@
                                     $isImgOrPdf = in_array($rawExt, ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'svg']);
                                     $fileName = $sub->file_original_name ?: ($rawExt ? "tugas.{$rawExt}" : 'berkas_tugas');
                                 @endphp
-                                <div class="w-full max-w-[220px]">
+                                <div class="w-[220px] max-w-[220px] min-w-0">
                                     @if($isImgOrPdf)
                                         <button type="button"
                                                 onclick="showFilePreviewModal('{{ route('admin.soal.submission.preview', $sub->id) }}', '{{ addslashes($fileName) }}', '{{ addslashes($sub->nama) }} ({{ $sub->nim }})', '{{ $rawExt }}')"
                                                 title="Klik untuk pratinjau berkas {{ $fileName }}"
-                                                class="group/file w-full text-left p-1.5 rounded-lg border transition-all cursor-pointer shadow-2xs hover:shadow-sm
+                                                class="group/file w-full max-w-full overflow-hidden text-left p-1.5 rounded-lg border transition-all cursor-pointer shadow-sm hover:shadow
                                                     {{ in_array($ext, ['PDF']) ? 'bg-red-50/80 hover:bg-red-100/70 border-red-200 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:border-red-500/30' : '' }}
                                                     {{ in_array($ext, ['PNG', 'JPG', 'JPEG', 'WEBP', 'SVG']) ? 'bg-blue-50/80 hover:bg-blue-100/70 border-blue-200 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 dark:border-blue-500/30' : '' }}
                                                     {{ !in_array($ext, ['PDF', 'PNG', 'JPG', 'JPEG', 'WEBP', 'SVG']) ? 'bg-emerald-50/80 hover:bg-emerald-100/70 border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:border-emerald-500/30' : '' }}">
@@ -108,7 +108,7 @@
                                     @else
                                         <a href="{{ route('admin.soal.download-submissions', $sub->id) }}"
                                            title="Klik untuk unduh berkas {{ $fileName }}"
-                                           class="group/file w-full text-left p-1.5 rounded-lg border transition-all cursor-pointer shadow-2xs hover:shadow-sm block
+                                           class="group/file w-full max-w-full overflow-hidden text-left p-1.5 rounded-lg border transition-all cursor-pointer shadow-sm hover:shadow block
                                                 {{ in_array($ext, ['ZIP', 'RAR', '7Z']) ? 'bg-purple-50/80 hover:bg-purple-100/70 border-purple-200 dark:bg-purple-500/10 dark:hover:bg-purple-500/20 dark:border-purple-500/30' : '' }}
                                                 {{ in_array($ext, ['DOC', 'DOCX']) ? 'bg-indigo-50/80 hover:bg-indigo-100/70 border-indigo-200 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 dark:border-indigo-500/30' : '' }}
                                                 {{ !in_array($ext, ['ZIP', 'RAR', '7Z', 'DOC', 'DOCX']) ? 'bg-emerald-50/80 hover:bg-emerald-100/70 border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:border-emerald-500/30' : '' }}">
@@ -234,9 +234,9 @@
                         <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">{{ $sub->created_at->diffForHumans() }}</p>
                     </td>
 
-                    {{-- Aksi (Menyediakan tombol akses untuk setiap komponen aktif) --}}
-                    <td class="px-4 py-3.5 text-center">
-                        <div class="flex items-center justify-center gap-1 flex-wrap">
+                    {{-- Aksi (Menyediakan tombol akses untuk setiap komponen aktif dalam satu baris horizontal) --}}
+                    <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center justify-center gap-1 flex-nowrap">
                             {{-- Aksi File --}}
                             @if($sub->hasFile())
                                 @php
