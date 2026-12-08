@@ -497,4 +497,65 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         $this->assertStringContainsString('Jawaban Teks Tersimpan', $item['file_name']);
         $this->assertStringNotContainsString('Isi jawaban rahasia mahasiswa', $item['file_name']);
     }
+
+    public function test_nim_validation_strictly_allows_digits_only_up_to_11_digits(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Validasi NIM 11 Digit',
+            'session_status'     => 'waiting',
+            'time_limit_minutes' => 15,
+            'is_active'          => true,
+        ]);
+
+        // Quiz start: >11 digit atau non-angka ditolak
+        $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '123456789012',
+            'nama' => 'Terlalu Panjang',
+        ])->assertSessionHasErrors('nim');
+
+        $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '1302023-001',
+            'nama' => 'Ada Strip',
+        ])->assertSessionHasErrors('nim');
+
+        // Quiz start: 11 digit angka valid
+        $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '13020230011',
+            'nama' => 'Valid Sebelas',
+        ])->assertRedirect();
+
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Validasi NIM 11 Digit',
+            'kode_unik'             => 'NIM-011',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['text'],
+            'is_active'             => true,
+        ]);
+
+        // Submit tugas: >11 digit atau non-angka ditolak
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->postJson(route('soal.submitTask', $soal->unique_token), [
+                'nim'          => '123456789012',
+                'nama'         => 'Terlalu Panjang',
+                'text_content' => 'Jawaban tugas',
+            ])->assertStatus(422)->assertJsonValidationErrors('nim');
+
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->postJson(route('soal.submitTask', $soal->unique_token), [
+                'nim'          => '1302023000A',
+                'nama'         => 'Ada Huruf',
+                'text_content' => 'Jawaban tugas',
+            ])->assertStatus(422)->assertJsonValidationErrors('nim');
+
+        // Track task: >11 digit atau non-angka ditolak
+        $this->getJson(route('soal.trackTask', ['nim' => '123456789012']))
+            ->assertStatus(422)->assertJsonValidationErrors('nim');
+
+        $this->getJson(route('soal.trackTask', ['nim' => '1302023-001']))
+            ->assertStatus(422)->assertJsonValidationErrors('nim');
+    }
 }

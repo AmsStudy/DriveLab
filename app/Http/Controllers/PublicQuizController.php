@@ -135,12 +135,13 @@ class PublicQuizController extends Controller
         }
 
         $rules = [
-            'nim'  => 'required|string|max:30|regex:/^[a-zA-Z0-9\-_.]+$/',
+            'nim'  => 'required|string|max:11|regex:/^[0-9]+$/',
             'nama' => 'required|string|max:100',
         ];
         $messages = [
             'nim.required'  => 'NIM wajib diisi.',
-            'nim.regex'     => 'NIM hanya boleh berisi huruf, angka, titik, atau strip.',
+            'nim.max'       => 'NIM maksimal 11 digit angka.',
+            'nim.regex'     => 'NIM hanya boleh berisi angka (0-9).',
             'nama.required' => 'Nama lengkap wajib diisi.',
         ];
 

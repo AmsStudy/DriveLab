@@ -2664,11 +2664,11 @@ html:not(.dark) .soal-lock-btn-secondary:hover {
                                 </div>
                                 <div class="field-wrap">
                                     <input type="text" id="sub_nim" name="nim" required
-                                           inputmode="numeric" pattern="[0-9]{9,20}" maxlength="20" minlength="9"
-                                           placeholder="Ketik NIM Anda (angka 0-9)"
+                                           inputmode="numeric" pattern="[0-9]{9,11}" maxlength="11" minlength="9"
+                                           placeholder="Ketik NIM Anda (angka 0-9, maks. 11 digit)"
                                            autocomplete="off"
                                            class="field-input"
-                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 20);">
+                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 11);">
                                     <svg class="field-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
                                     </svg>
@@ -3710,7 +3710,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateSubNimFeedback(inputEl) {
         if (!inputEl) return;
-        inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 20);
+        inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 11);
         const len = inputEl.value.length;
         const badge = document.getElementById('sub_nim_badge');
         if (badge) {
@@ -3827,8 +3827,8 @@ document.getElementById('submission-form').addEventListener('submit', async func
     const nimVal = nimInput ? nimInput.value.replace(/\D/g, '') : '';
     const namaInput = document.getElementById('sub_nama');
     const namaVal = namaInput ? namaInput.value.trim() : '';
-    if (!nimVal || nimVal.length < 9 || nimVal.length > 20) {
-        showAlert('error', 'NIM harus terdiri dari 9 hingga 20 digit angka (0-9). Saat ini: ' + (nimVal ? nimVal.length : 0) + ' digit.');
+    if (!nimVal || nimVal.length < 9 || nimVal.length > 11) {
+        showAlert('error', 'NIM harus terdiri dari 9 hingga 11 digit angka (0-9). Saat ini: ' + (nimVal ? nimVal.length : 0) + ' digit.');
         if (nimInput) nimInput.focus();
         return;
     }

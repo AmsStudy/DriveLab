@@ -383,8 +383,11 @@ class SoalAccessController extends Controller
 
         // Validasi dasar identitas mahasiswa
         $request->validate([
-            'nim'  => 'required|string|max:50|regex:/^[a-zA-Z0-9\-]+$/',
+            'nim'  => 'required|string|max:11|regex:/^[0-9]+$/',
             'nama' => 'required|string|max:255',
+        ], [
+            'nim.max'   => 'NIM maksimal 11 digit angka.',
+            'nim.regex' => 'NIM hanya boleh berisi angka (0-9).',
         ]);
 
         $hasLinkAllowed = in_array('link', $allowedTypes, true);
@@ -750,7 +753,10 @@ class SoalAccessController extends Controller
         }
 
         $request->validate([
-            'nim' => 'required|string|max:50|regex:/^[a-zA-Z0-9\-]+$/'
+            'nim' => 'required|string|max:11|regex:/^[0-9]+$/',
+        ], [
+            'nim.max'   => 'NIM maksimal 11 digit angka.',
+            'nim.regex' => 'NIM hanya boleh berisi angka (0-9).',
         ]);
 
         $submissions = \App\Models\Submission::where('nim', $request->nim)

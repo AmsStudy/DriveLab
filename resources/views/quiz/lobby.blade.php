@@ -351,9 +351,9 @@
                                 </div>
                                 <div class="relative">
                                     <input type="text" id="lobby_nim" name="nim" value="{{ old('nim') }}" required autocomplete="off"
-                                           inputmode="numeric" pattern="[0-9]{9,20}" maxlength="20" minlength="9"
-                                           placeholder="Ketik NIM Anda (angka 0-9)"
-                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 20);"
+                                           inputmode="numeric" pattern="[0-9]{9,11}" maxlength="11" minlength="9"
+                                           placeholder="Ketik NIM Anda (angka 0-9, maks. 11 digit)"
+                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 11);"
                                            class="w-full px-4 py-3 bg-[#090D0B] border border-[#1A2820] focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-sm text-gray-100 placeholder-gray-600 font-mono transition-colors">
                                 </div>
                                 <p id="lobby_nim_hint" class="text-[11px] mt-1.5 font-medium transition-colors" style="display:none;"></p>
@@ -649,7 +649,7 @@
             const lobbyNim = document.getElementById('lobby_nim');
             function updateLobbyNimFeedback() {
                 if (!lobbyNim) return;
-                lobbyNim.value = lobbyNim.value.replace(/\D/g, '').slice(0, 20);
+                lobbyNim.value = lobbyNim.value.replace(/\D/g, '').slice(0, 11);
                 const len = lobbyNim.value.length;
                 const badge = document.getElementById('lobby_nim_badge');
                 const hint = document.getElementById('lobby_nim_hint');
@@ -694,14 +694,14 @@
                     lobbyForm.addEventListener('submit', function(e) {
                         const cleanNim = lobbyNim.value.replace(/\D/g, '');
                         lobbyNim.value = cleanNim;
-                        if (cleanNim.length < 9 || cleanNim.length > 20) {
+                        if (cleanNim.length < 9 || cleanNim.length > 11) {
                             e.preventDefault();
                             e.stopPropagation();
                             if (window.Swal) {
                                 Swal.fire({
                                     icon: 'warning',
                                     title: 'Format NIM Tidak Valid',
-                                    text: 'NIM harus terdiri dari 9 hingga 20 digit angka (0-9). Saat ini Anda memasukkan ' + cleanNim.length + ' digit.',
+                                    text: 'NIM harus terdiri dari 9 hingga 11 digit angka (0-9). Saat ini Anda memasukkan ' + cleanNim.length + ' digit.',
                                     background: document.documentElement.classList.contains('dark') ? '#0F1713' : '#FFFFFF',
                                     color: document.documentElement.classList.contains('dark') ? '#F3F4F6' : '#111827',
                                     confirmButtonText: 'Perbaiki NIM',
