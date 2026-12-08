@@ -721,6 +721,11 @@
             background: #D1FAE5;
             color: #065F46;
         }
+        @media (max-width: 640px) {
+            .arena-dropdown-menu {
+                max-width: calc(100vw - 1.5rem);
+            }
+        }
     </style>
 </head>
 <body x-data="projectorArena()" x-init="initArena()" class="min-h-screen flex flex-col justify-start select-none relative bg-slate-100 dark:bg-[#050806] text-slate-800 dark:text-gray-100 antialiased overflow-x-hidden transition-colors duration-300">

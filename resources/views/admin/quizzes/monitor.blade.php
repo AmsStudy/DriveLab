@@ -474,7 +474,7 @@
                      x-transition:leave="transition ease-in duration-100"
                      x-transition:leave-start="opacity-100 scale-100"
                      x-transition:leave-end="opacity-0 scale-95"
-                     class="absolute right-0 mt-2 w-60 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
+                     class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-60 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
                      role="listbox" aria-label="Filter Sesi">
                     <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-white/5 mb-1">
                         Filter Sesi Ujian
@@ -542,7 +542,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-48 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
+                         class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-48 z-50 rounded-2xl p-1.5 bg-white dark:bg-[#0B120F] border border-gray-200 dark:border-emerald-500/30 shadow-xl"
                          role="listbox" aria-label="Filter Kelas">
                         <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-white/5 mb-1">
                             Filter Kelas
