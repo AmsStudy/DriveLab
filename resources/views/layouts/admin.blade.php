@@ -1131,7 +1131,7 @@
                                 </div>
 
                                 {{-- Weekday Headers (Sen - Min) --}}
-                                <div class="px-3 grid grid-cols-7 gap-1 text-center mb-1">
+                                <div class="px-3 text-center mb-1" style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:0.25rem;">
                                     <template x-for="(dayName, idx) in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']" :key="dayName">
                                         <div class="text-[10px] font-bold uppercase py-1"
                                              :class="idx === 6 ? 'text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-gray-500'"
@@ -1140,7 +1140,7 @@
                                 </div>
 
                                 {{-- Calendar Days Grid --}}
-                                <div class="px-3 pb-3 grid grid-cols-7 gap-1">
+                                <div class="px-3 pb-3" style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:0.25rem;">
                                     <template x-for="cell in calendarCells" :key="cell.key">
                                         <button type="button"
                                                 @click="selectCell(cell)"
