@@ -3143,6 +3143,8 @@ function checkSoalStatusNow(isManual = false) {
 
 // Polling interval: every 7 seconds for responsive supervisor control
 setInterval(checkSoalStatusNow, 7000);
+@else
+function checkSoalStatusNow() {}
 @endif
 
 // ─── Submission form logic ───
@@ -3152,7 +3154,6 @@ const dropzone     = document.getElementById('dropzone');
 const fileInput    = document.getElementById('sub_file');
 const dzEmpty      = document.getElementById('dz-empty');
 const dzSuccess    = document.getElementById('dz-success');
-const dzFilename   = document.getElementById('dz-filename');
 const subBtn       = document.getElementById('sub-btn');
 const btnLabel     = document.getElementById('btn-label');
 const subTypeInput = document.getElementById('sub_type');
@@ -3824,6 +3825,8 @@ document.getElementById('submission-form').addEventListener('submit', async func
 
     const nimInput = document.getElementById('sub_nim');
     const nimVal = nimInput ? nimInput.value.replace(/\D/g, '') : '';
+    const namaInput = document.getElementById('sub_nama');
+    const namaVal = namaInput ? namaInput.value.trim() : '';
     if (!nimVal || nimVal.length < 9 || nimVal.length > 20) {
         showAlert('error', 'NIM harus terdiri dari 9 hingga 20 digit angka (0-9). Saat ini: ' + (nimVal ? nimVal.length : 0) + ' digit.');
         if (nimInput) nimInput.focus();

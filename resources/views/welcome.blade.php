@@ -1266,7 +1266,7 @@
         document.addEventListener('alpine:init', () => {
 
             Alpine.data('gateway', () => ({
-                tab: 'akses',
+                tab: @json(session('quiz_error') ? 'kuis' : 'akses'),
                 busy: false,
                 showLogin: {{ ($errors->any() || request()->has('admin_login')) ? 'true' : 'false' }},
                 loginBusy: false,

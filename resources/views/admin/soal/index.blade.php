@@ -67,7 +67,7 @@
 {{-- Table Card: Memanjang sampai ke bawah halaman (flex-1) --}}
 <div class="bg-white dark:bg-[#0F1713] border border-gray-200 dark:border-[#1A2820] rounded-2xl overflow-hidden shadow-xl flex flex-col flex-1 min-h-0">
     @if($soals->isEmpty())
-        @if(request()->anyFilled(['q', 'category_id', 'status']))
+        @if(request()->anyFilled(['search', 'category', 'status']))
             <div class="py-16 text-center text-gray-500 m-auto">
                 <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 dark:text-amber-400">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -360,7 +360,7 @@
 
                                     {{-- 2. Edit Dokumen --}}
                                     <button type="button"
-                                            onclick="openEditModalForSoal({{ $soal->id }}); open = false;"
+                                            @click="openEditModalForSoal({{ $soal->id }}); open = false"
                                             id="edit-soal-{{ $soal->id }}"
                                             class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-gray-700 dark:text-gray-200 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-50/70 dark:hover:bg-amber-500/10 transition-colors group cursor-pointer">
                                         <div class="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
@@ -395,7 +395,7 @@
 
                                     {{-- 4. Salin Link Akses --}}
                                     <button type="button"
-                                            onclick="copyLink('{{ route('soal.access', $soal->slug ?: $soal->unique_token) }}'); open = false;"
+                                            @click="copyLink('{{ route('soal.access', $soal->slug ?: $soal->unique_token) }}'); open = false"
                                             id="copy-link-{{ $soal->id }}"
                                             class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs text-gray-700 dark:text-gray-200 hover:text-emerald-600 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 transition-colors group cursor-pointer">
                                         <div class="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
@@ -1190,24 +1190,19 @@ let editModalExistingCount = 0;
 let editModalLinkCount = 0;
 
 function copyLink(url) {
-    navigator.clipboard.writeText(url).then(() => {
-        if (window.Swal) {
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 2000,
-                timerProgressBar: true,
-                background: '#0F1713',
-                color: '#E5E7EB',
-                icon: 'success',
-                title: 'Tautan berhasil disalin!',
-                customClass: { popup: 'border border-emerald-500/30' }
-            });
-        } else {
-            alert('Tautan berhasil disalin!');
-        }
-    });
+    if (typeof window.copyToClipboard === 'function') {
+        window.copyToClipboard(url, 'Tautan berhasil disalin!');
+        return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    alert('Tautan berhasil disalin!');
 }
 
 function toggleDocPassword(id, pwd = '', title = '') {
@@ -1296,7 +1291,9 @@ function openEditModalForSoal(id) {
     if (typeof resetKodeUnikState === 'function') {
         resetKodeUnikState('edit_modal_kode_unik', 'edit_modal_kode_unik_feedback', 'edit_modal_kode_unik_indicator', 'Boleh diubah, asal unik.');
     }
-    document.getElementById('edit_modal_category_id').value = data.category_id || '';
+    const editCatEl = document.getElementById('edit_modal_category_id');
+    editCatEl.value = data.category_id || '';
+    editCatEl.dispatchEvent(new Event('change'));
     document.getElementById('edit_modal_password').value = '';
     document.getElementById('edit_modal_description').value = data.description || '';
     document.getElementById('edit_modal_content_text').value = data.content_text || '';
@@ -1947,7 +1944,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Populate inputs with old() data if available after failed validation
         @if(old('title')) document.getElementById('edit_modal_title').value = @json(old('title')); @endif
         @if(old('kode_unik')) document.getElementById('edit_modal_kode_unik').value = @json(old('kode_unik')); @endif
-        @if(old('category_id')) document.getElementById('edit_modal_category_id').value = @json(old('category_id')); @endif
+        @if(old('category_id'))
+            const errCatEl = document.getElementById('edit_modal_category_id');
+            errCatEl.value = @json(old('category_id'));
+            errCatEl.dispatchEvent(new Event('change'));
+        @endif
         @if(old('description')) document.getElementById('edit_modal_description').value = @json(old('description')); @endif
         @if(old('content_text')) document.getElementById('edit_modal_content_text').value = @json(old('content_text')); @endif
         @if(old('access_type'))

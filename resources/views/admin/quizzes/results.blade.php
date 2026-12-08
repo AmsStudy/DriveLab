@@ -464,7 +464,7 @@
                                         {{-- Remote Unlock Button if attempt is locked --}}
                                         @if($att->is_locked)
                                             <form method="POST" action="{{ route('admin.quizzes.attempts.unlock', [$quiz, $att]) }}" class="inline"
-                                                  onsubmit="confirmAction(event, 'Buka kunci pengerjaan untuk mahasiswa {{ $att->student_name }} ({{ $att->nim }})? Mahasiswa akan dapat melanjutkan kuis kembali.', 'Ya, Buka Kunci', false)">
+                                                  onsubmit="confirmAction(event, @js("Buka kunci pengerjaan untuk mahasiswa {$att->student_name} ({$att->nim})? Mahasiswa akan dapat melanjutkan kuis kembali."), 'Ya, Buka Kunci', false)">
                                                 @csrf
                                                 <button type="submit"
                                                         class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-400 text-xs font-semibold flex items-center gap-1 transition-colors"
@@ -485,7 +485,7 @@
 
                                         {{-- Delete Attempt --}}
                                         <form method="POST" action="{{ route('admin.quizzes.attempts.destroy', [$quiz, $att]) }}" class="inline"
-                                              onsubmit="confirmAction(event, 'Hapus sesi pengerjaan oleh mahasiswa {{ $att->student_name }} ({{ $att->nim }})?', 'Ya, Hapus', true)">
+                                              onsubmit="confirmAction(event, @js("Hapus sesi pengerjaan oleh mahasiswa {$att->student_name} ({$att->nim})?"), 'Ya, Hapus', true)">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="p-1.5 text-gray-500 hover:text-red-400 transition-colors" title="Hapus Riwayat">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -691,7 +691,7 @@
                                                             @mouseenter="showCyberHoverBubble($event, ans.question.image_url)"
                                                             @mousemove="updateCyberHoverBubblePos($event)"
                                                             @mouseleave="hideCyberHoverBubble()"
-                                                            @click="openCyberLightbox(ans.question.image_url, 'Gambar Soal #' + (ansIdx + 1))"
+                                                            @click="openCyberLightbox(ans.question.image_url, 'Gambar Soal #' + (idx + 1))"
                                                             class="inline-block group cursor-zoom-in focus:outline-none rounded-2xl overflow-hidden border border-[#1A2820] bg-black/40 hover:border-emerald-500/40 p-2 transition-all shadow-sm">
                                                         <img :src="ans.question.image_url" alt="Gambar Soal" class="max-h-64 w-auto object-contain rounded-xl group-hover:scale-[1.01] transition-transform">
                                                     </button>

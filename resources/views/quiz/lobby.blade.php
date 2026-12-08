@@ -649,7 +649,7 @@
             const lobbyNim = document.getElementById('lobby_nim');
             function updateLobbyNimFeedback() {
                 if (!lobbyNim) return;
-                lobbyNim.value = lobbyNim.value.replace(/\D/g, '').slice(0, 11);
+                lobbyNim.value = lobbyNim.value.replace(/\D/g, '').slice(0, 20);
                 const len = lobbyNim.value.length;
                 const badge = document.getElementById('lobby_nim_badge');
                 const hint = document.getElementById('lobby_nim_hint');

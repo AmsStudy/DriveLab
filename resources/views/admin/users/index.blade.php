@@ -19,6 +19,7 @@
                 class="cyber-select text-sm pl-3.5 pr-10 py-2">
             <option value="">Semua Status</option>
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>✓ Aktif</option>
+            <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
             <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>✕ Nonaktif</option>
         </select>
         <button type="submit"
@@ -177,5 +178,17 @@
     </div>
 </div>
 
+@push('scripts')
+<script>
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('create-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+            modal.classList.add('hidden');
+        }
+    }
+});
+</script>
+@endpush
 @endsection
 

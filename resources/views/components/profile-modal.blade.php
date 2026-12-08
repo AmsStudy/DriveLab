@@ -453,7 +453,7 @@ html:not(.dark) .prf-check-label    { color:#64748B; }
                 this.$nextTick(() => this.open('security'));
             @elseif($errors->userDeletion->isNotEmpty())
                 this.$nextTick(() => this.open('danger'));
-            @elseif($errors->any() && ($errors->has('name') || $errors->has('email')) || session('status') === 'profile-updated')
+            @elseif(($errors->any() && old('_profile_modal') === '1' && ($errors->has('name') || $errors->has('email'))) || session('status') === 'profile-updated')
                 this.$nextTick(() => this.open('profile'));
             @endif
         }
@@ -555,6 +555,7 @@ html:not(.dark) .prf-check-label    { color:#64748B; }
                 <form method="post" action="{{ route('profile.update') }}">
                     @csrf
                     @method('patch')
+                    <input type="hidden" name="_profile_modal" value="1">
 
                     <div class="prf-field">
                         <label class="prf-label" for="pm_name">Nama Lengkap <span style="color:#F43F5E;">*</span></label>

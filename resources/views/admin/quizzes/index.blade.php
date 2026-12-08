@@ -330,7 +330,7 @@
 
                             {{-- Delete Quiz --}}
                             <form method="POST" action="{{ route('admin.quizzes.destroy', $quiz) }}" class="inline"
-                                  onsubmit="confirmAction(event, 'Hapus kuis \'{{ $quiz->title }}\' beserta seluruh pertanyaan dan riwayat pengerjaan?', 'Ya, Hapus Kuis', true)">
+                                  onsubmit="confirmAction(event, @js("Hapus kuis '{$quiz->title}' beserta seluruh pertanyaan dan riwayat pengerjaan?"), 'Ya, Hapus Kuis', true)">
                                 @csrf @method('DELETE')
                                 <button type="submit" title="Hapus Kuis"
                                         class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">
@@ -539,9 +539,11 @@
                         <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Fitur Interaktif & Tampilan Hasil</h3>
                     </div>
 
+                    @php $isCreateValidationOld = old('_token') && old('_method') !== 'PUT'; @endphp
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors">
-                            <input type="checkbox" name="shuffle_questions" value="1" {{ (old('_method') !== 'PUT' && old('shuffle_questions', '1')) ? 'checked' : 'checked' }}
+                            <input type="hidden" name="shuffle_questions" value="0">
+                            <input type="checkbox" name="shuffle_questions" value="1" {{ ($isCreateValidationOld ? old('shuffle_questions') == '1' : true) ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-white block">Acak Urutan Soal (Shuffle)</span>
@@ -550,7 +552,8 @@
                         </label>
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors">
-                            <input type="checkbox" name="shuffle_options" value="1" {{ (old('_method') !== 'PUT' && old('shuffle_options', '1')) ? 'checked' : 'checked' }}
+                            <input type="hidden" name="shuffle_options" value="0">
+                            <input type="checkbox" name="shuffle_options" value="1" {{ ($isCreateValidationOld ? old('shuffle_options') == '1' : true) ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-white block">Acak Pilihan Jawaban</span>
@@ -559,7 +562,8 @@
                         </label>
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors">
-                            <input type="checkbox" name="show_leaderboard" value="1" {{ (old('_method') !== 'PUT' && old('show_leaderboard', '1')) ? 'checked' : 'checked' }}
+                            <input type="hidden" name="show_leaderboard" value="0">
+                            <input type="checkbox" name="show_leaderboard" value="1" {{ ($isCreateValidationOld ? old('show_leaderboard') == '1' : true) ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-white block">Tampilkan Leaderboard</span>
@@ -568,7 +572,8 @@
                         </label>
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors">
-                            <input type="checkbox" name="show_review" value="1" {{ (old('_method') !== 'PUT' && old('show_review', '1')) ? 'checked' : 'checked' }}
+                            <input type="hidden" name="show_review" value="0">
+                            <input type="checkbox" name="show_review" value="1" {{ ($isCreateValidationOld ? old('show_review') == '1' : true) ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-white block">Tampilkan Review Lembar Jawaban</span>
@@ -577,7 +582,8 @@
                         </label>
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors">
-                            <input type="checkbox" name="show_correct_answer" value="1" {{ (old('_method') !== 'PUT' && old('show_correct_answer')) ? 'checked' : '' }}
+                            <input type="hidden" name="show_correct_answer" value="0">
+                            <input type="checkbox" name="show_correct_answer" value="1" {{ ($isCreateValidationOld && old('show_correct_answer') == '1') ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-white block">Izinkan Lihat Kunci Jawaban Benar</span>
@@ -586,7 +592,8 @@
                         </label>
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl bg-[#0F1713] border border-[#1A2820] hover:border-emerald-500/30 cursor-pointer transition-colors md:col-span-2">
-                            <input type="checkbox" name="is_active" value="1" {{ (old('_method') !== 'PUT' && old('is_active', '1')) ? 'checked' : 'checked' }}
+                            <input type="hidden" name="is_active" value="0">
+                            <input type="checkbox" name="is_active" value="1" {{ ($isCreateValidationOld ? old('is_active') == '1' : true) ? 'checked' : '' }}
                                    class="mt-0.5 rounded text-emerald-500 focus:ring-emerald-500">
                             <div>
                                 <span class="text-xs font-bold text-emerald-400 block">Aktifkan Kuis Langsung</span>

@@ -236,7 +236,7 @@
                         </div>
                     </template>
 
-                    <input type="file" name="question_image" accept="image/*" @change="previewQuestionImage($event)"
+                    <input type="file" id="question_image_input" name="question_image" accept="image/*" @change="previewQuestionImage($event)"
                            class="cyber-file-input w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-xl file:border file:border-emerald-500/30 file:text-xs file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-500/20 file:text-emerald-800 dark:file:text-emerald-300 hover:file:bg-emerald-100 dark:hover:file:bg-emerald-500/30 file:cursor-pointer cursor-pointer transition-all shadow-sm">
                     
                     <input type="hidden" name="remove_question_image" :value="formData.remove_question_image ? 1 : 0">
@@ -317,7 +317,7 @@
                                         </div>
                                     </template>
 
-                                    <input type="file" :name="'option_images[' + idx + ']'" accept="image/*"
+                                    <input type="file" :name="'option_images[' + idx + ']'" :data-option-image-idx="idx" accept="image/*"
                                            @change="previewOptionImage($event, idx)"
                                            class="cyber-file-input text-[11px] text-gray-600 dark:text-gray-400 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border file:border-emerald-500/30 file:text-[11px] file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-500/20 file:text-emerald-800 dark:file:text-emerald-300 hover:file:bg-emerald-100 dark:hover:file:bg-emerald-500/30 file:cursor-pointer cursor-pointer transition-all shadow-sm">
 
@@ -1039,6 +1039,8 @@
             clearQuestionImage() {
                 this.formData.question_image_preview = null;
                 this.formData.remove_question_image = true;
+                const input = document.getElementById('question_image_input');
+                if (input) input.value = '';
             },
             previewOptionImage(event, idx) {
                 const file = event.target.files[0];
@@ -1051,6 +1053,8 @@
                 this.formData.option_image_previews[idx] = null;
                 this.formData.remove_option_images[idx] = true;
                 delete this.formData.existing_option_images[idx];
+                const input = document.querySelector(`[data-option-image-idx="${idx}"]`);
+                if (input) input.value = '';
             },
             handleFileSelect(event) {
                 const file = event.target.files[0];

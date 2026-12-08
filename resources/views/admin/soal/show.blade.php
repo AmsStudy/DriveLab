@@ -1190,6 +1190,7 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         closeEditModal();
         closeTextModal();
+        closeFilePreviewModal();
     }
 });
 
@@ -1222,9 +1223,19 @@ function showToast(msg) {
 }
 
 function copyText(str, msg) {
-    navigator.clipboard.writeText(str).then(() => {
-        showToast(msg || 'Berhasil disalin!');
-    });
+    if (typeof window.copyToClipboard === 'function') {
+        window.copyToClipboard(str, msg || 'Berhasil disalin!');
+        return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(msg || 'Berhasil disalin!');
 }
 
 function showTextModal(name, nim, content) {
@@ -1279,9 +1290,7 @@ function closeFilePreviewModal() {
 }
 
 function copyModalText() {
-    navigator.clipboard.writeText(currentModalText).then(() => {
-        showToast('Teks jawaban berhasil disalin!');
-    });
+    copyText(currentModalText, 'Teks jawaban berhasil disalin!');
 }
 
 function setSubFilter(type) {
@@ -1447,6 +1456,7 @@ function updateSubmissionCountsUI(counts) {
                 opt.textContent = `Kelas ${opt.value} (${counts.classes[opt.value]})`;
             }
         }
+        classSelect.dispatchEvent(new Event('change'));
     }
 
     document.querySelectorAll('.zip-count-all, .csv-count-all').forEach(el => {
