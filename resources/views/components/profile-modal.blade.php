@@ -478,21 +478,26 @@ html:not(.dark) .prf-check-label    { color:#64748B; }
                 {{-- Identity info --}}
                 <div style="flex:1; min-width:0;">
                     <div class="prf-name truncate">{{ $modalUser->name }}</div>
-                    <div class="prf-email truncate">{{ $modalUser->email }}</div>
+                    <button type="button"
+                            @click="copyEmail()"
+                            class="prf-email truncate"
+                            style="display:inline-flex; align-items:center; gap:6px; max-width:100%; background:none; border:none; padding:0; cursor:pointer; text-align:left; transition:opacity 0.15s;"
+                            title="Klik untuk menyalin email">
+                        <span class="truncate">{{ $modalUser->email }}</span>
+                        <span x-show="!copied" style="opacity:0.65; font-size:11px; flex-shrink:0;" aria-hidden="true">⎘</span>
+                        <span x-show="copied" x-cloak style="color:#10B981; font-size:11px; font-weight:700; flex-shrink:0;">✓ Tersalin!</span>
+                    </button>
                     <div class="prf-role-badge">
                         <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                         {{ $modalUser->isSuperAdmin() ? 'Super Administrator' : 'Admin Asisten / Dosen' }}
                     </div>
                 </div>
 
-                {{-- Copy email + Close --}}
-                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+                {{-- Close --}}
+                <div style="display:flex; flex-direction:column; align-items:flex-end; flex-shrink:0;">
                     <button type="button" class="prf-close-btn" @click="close()" title="Tutup (Esc)">
                         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
-                    <button type="button" @click="copyEmail()"
-                            style="font-size:10px; color:#34D399; display:flex; align-items:center; gap:4px; background:none; border:none; cursor:pointer; padding:0;"
-                            x-text="copied ? '✓ Tersalin!' : '⎘ Salin Email'"></button>
                 </div>
             </div>
 
