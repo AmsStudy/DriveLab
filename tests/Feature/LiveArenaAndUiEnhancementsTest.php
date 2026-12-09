@@ -558,4 +558,95 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         $this->getJson(route('soal.trackTask', ['nim' => '1302023-001']))
             ->assertStatus(422)->assertJsonValidationErrors('nim');
     }
+
+    public function test_security_hardening_and_deterministic_quiz_shuffle(): void
+    {
+        // 1. FileSecurityService menolak file .html dan .svg
+        $htmlFile = \Illuminate\Http\UploadedFile::fake()->create('malicious.html', 10, 'text/html');
+        [$okHtml] = \App\Services\FileSecurityService::validate($htmlFile, ['all']);
+        $this->assertFalse($okHtml);
+
+        $svgFile = \Illuminate\Http\UploadedFile::fake()->create('vector.svg', 10, 'image/svg+xml');
+        [$okSvg] = \App\Services\FileSecurityService::validate($svgFile, ['all']);
+        $this->assertFalse($okSvg);
+
+        // 2. SuperAdmin tidak bisa dinonaktifkan melalui UserController::reject
+        $superAdmin = User::factory()->create(['role' => 'superadmin', 'status' => 'active']);
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.users.reject', $superAdmin))
+            ->assertForbidden();
+
+        // 3. Unduh submission milik sendiri wajib memiliki signature HMAC valid
+        \Illuminate\Support\Facades\Storage::fake('private');
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Signed Download',
+            'kode_unik'             => 'SIG-001',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['file', 'text'],
+            'is_active'             => true,
+        ]);
+        $uploaded = \Illuminate\Http\UploadedFile::fake()->create('tugas.pdf', 50);
+        $path = $uploaded->storeAs('submissions/' . $soal->id, 'tugas.pdf', 'private');
+        $sub = Submission::create([
+            'soal_id'            => $soal->id,
+            'nim'                => '13020230555',
+            'nama'               => 'Pemilik Sah',
+            'submission_type'    => 'composite',
+            'file_path'          => $path,
+            'file_original_name' => 'tugas.pdf',
+            'text_content'       => 'Jawaban rahasia pemilik',
+        ]);
+        $subFile = $sub->files()->create(['file_path' => $path, 'file_original_name' => 'tugas.pdf', 'file_size' => 50]);
+
+        // Tanpa signature sah -> 403
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->get(route('soal.downloadOwnSubmission', ['token' => $soal->unique_token, 'fileId' => $subFile->id, 'nim' => '13020230555']))
+            ->assertForbidden();
+
+        // checkSubmission tidak membocorkan text_content mentah dan menyertakan download_url bertanda tangan valid
+        $checkRes = $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->getJson(route('soal.checkSubmission', ['token' => $soal->unique_token, 'nim' => '13020230555']))
+            ->assertOk();
+        $this->assertArrayNotHasKey('text_content', $checkRes->json());
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->get($checkRes->json('files.0.download_url'))
+            ->assertOk();
+
+        // 4. Urutan soal acak (shuffle_questions & shuffle_options) konsisten saat refresh (F5)
+        $quiz = Quiz::create([
+            'user_id'           => $this->admin->id,
+            'title'             => 'Kuis Acak Deterministik',
+            'session_status'    => 'started',
+            'shuffle_questions' => true,
+            'shuffle_options'   => true,
+            'is_active'         => true,
+        ]);
+        for ($i = 1; $i <= 5; $i++) {
+            $q = $quiz->questions()->create(['question_text' => "Soal {$i}", 'question_type' => 'multiple_choice', 'points' => 20, 'order_num' => $i]);
+            $q->options()->create(['option_text' => "Opsi A {$i}", 'is_correct' => true, 'order_num' => 1]);
+            $q->options()->create(['option_text' => "Opsi B {$i}", 'is_correct' => false, 'order_num' => 2]);
+            $q->options()->create(['option_text' => "Opsi C {$i}", 'is_correct' => false, 'order_num' => 3]);
+        }
+        $attempt = QuizAttempt::create([
+            'quiz_id'      => $quiz->id,
+            'nim'          => '13020230888',
+            'student_name' => 'Peserta Deterministik',
+            'started_at'   => now(),
+        ]);
+
+        $res1 = $this->withSession(['quiz_attempt_' . $quiz->id => $attempt->id])
+            ->get(route('quiz.play', ['token' => $quiz->unique_token, 'attempt' => $attempt->id]))
+            ->assertOk();
+        $res2 = $this->withSession(['quiz_attempt_' . $quiz->id => $attempt->id])
+            ->get(route('quiz.play', ['token' => $quiz->unique_token, 'attempt' => $attempt->id]))
+            ->assertOk();
+
+        $this->assertEquals(
+            $res1->viewData('clientQuestions')->pluck('id')->all(),
+            $res2->viewData('clientQuestions')->pluck('id')->all()
+        );
+    }
 }

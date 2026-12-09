@@ -15,6 +15,7 @@ class FileSecurityService
         'pl', 'py', 'jar', 'vbs', 'js', 'mjs', 'msi',
         'dll', 'scr', 'hta', 'ps1', 'com', 'pif', 'vbe',
         'wsf', 'wsc', 'reg', 'asp', 'aspx', 'jsp', 'jspx',
+        'html', 'htm', 'xhtml', 'svg',
     ];
 
     /**
@@ -33,6 +34,9 @@ class FileSecurityService
         'text/x-script',
         'application/x-bat',
         'application/x-msi',
+        'text/html',
+        'application/xhtml+xml',
+        'image/svg+xml',
     ];
 
     /**

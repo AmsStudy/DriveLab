@@ -63,6 +63,10 @@ class UserController extends Controller
 
     public function reject(User $user)
     {
+        if ($user->isSuperAdmin() || $user->id === auth()->id()) {
+            abort(403, 'Akun ini tidak dapat dinonaktifkan.');
+        }
+
         $user->update(['status' => 'inactive']);
         return back()->with('success', "Akun admin \"{$user->name}\" telah dinonaktifkan.");
     }

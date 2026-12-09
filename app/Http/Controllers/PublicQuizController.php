@@ -59,9 +59,16 @@ class PublicQuizController extends Controller
     {
         $quiz = $this->findQuizByIdentifier($token, ['soal']);
 
+        $hasSessionColumn = \Illuminate\Support\Facades\Schema::hasColumn('quiz_attempts', 'session_number')
+            && \Illuminate\Support\Facades\Schema::hasColumn('quizzes', 'current_session');
+        $currentSession = $hasSessionColumn ? max(1, (int) ($quiz->current_session ?? 1)) : 1;
+
         $questionsCount = $quiz->questions()->count();
         $totalPoints = $quiz->questions()->sum('points');
-        $participantsCount = $quiz->attempts()->whereNotNull('completed_at')->count();
+        $participantsCount = $quiz->attempts()
+            ->whereNotNull('completed_at')
+            ->when($hasSessionColumn, fn ($q) => $q->where('session_number', $currentSession))
+            ->count();
 
         $isUpcoming = $quiz->isScheduleUpcoming();
         $isExpired = $quiz->isScheduleExpired();
@@ -441,19 +448,25 @@ class PublicQuizController extends Controller
 
         $attempt->update(['last_heartbeat_at' => now()]);
 
-        // Load questions
-        $questionsQuery = $quiz->questions()->with(['options' => function ($q) use ($quiz) {
-            if ($quiz->shuffle_options) {
-                $q->inRandomOrder();
-            } else {
-                $q->orderBy('order_num');
-            }
-        }]);
+        // Load questions & options deterministically per attempt so F5 refresh never reshuffles them
+        $questions = $quiz->questions()
+            ->with(['options' => fn ($q) => $q->orderBy('order_num')->orderBy('id')])
+            ->orderBy('order_num')
+            ->orderBy('id')
+            ->get();
 
         if ($quiz->shuffle_questions) {
-            $questions = $questionsQuery->inRandomOrder()->get();
-        } else {
-            $questions = $questionsQuery->orderBy('order_num')->get();
+            $questions = $this->deterministicShuffle($questions, crc32("quiz-{$quiz->id}-att-{$attempt->id}"));
+        }
+
+        if ($quiz->shuffle_options) {
+            $questions->each(function ($q) use ($quiz, $attempt) {
+                $shuffledOpts = $this->deterministicShuffle(
+                    $q->options,
+                    crc32("quiz-{$quiz->id}-att-{$attempt->id}-q-{$q->id}")
+                );
+                $q->setRelation('options', $shuffledOpts);
+            });
         }
 
         // Prepare sanitized payload for client-side (NEVER expose is_correct in HTML/JSON!)
@@ -867,6 +880,27 @@ class PublicQuizController extends Controller
                 ->when($hasSessionColumn, fn ($q) => $q->where('session_number', $currentSession))
                 ->count();
         });
+    }
+
+    /**
+     * Pengacakan deterministik berbasis seed per attempt agar urutan soal/opsi unik per peserta tetapi tetap stabil saat refresh.
+     */
+    private function deterministicShuffle(\Illuminate\Support\Collection $items, int $seed): \Illuminate\Support\Collection
+    {
+        $arr = $items->values()->all();
+        $count = count($arr);
+        if ($count <= 1) {
+            return collect($arr);
+        }
+
+        $state = $seed & 0x7fffffff;
+        for ($i = $count - 1; $i > 0; $i--) {
+            $state = ($state * 1103515245 + 12345) & 0x7fffffff;
+            $j = $state % ($i + 1);
+            [$arr[$i], $arr[$j]] = [$arr[$j], $arr[$i]];
+        }
+
+        return collect($arr);
     }
 
     private function finalizeAttempt(QuizAttempt $attempt, array $userAnswers): void

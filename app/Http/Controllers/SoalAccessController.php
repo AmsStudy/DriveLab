@@ -620,6 +620,13 @@ class SoalAccessController extends Controller
 
     public function checkSubmission(Request $request, string $token)
     {
+        $rateLimitKey = 'check_sub_' . $this->getClientRateLimitIdentifier($request);
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 30)) {
+            $seconds = RateLimiter::availableIn($rateLimitKey);
+            return response()->json(['has_submitted' => false, 'message' => 'Terlalu banyak permintaan. Coba lagi dalam ' . ceil($seconds) . ' detik.'], 429);
+        }
+        RateLimiter::hit($rateLimitKey, 60);
+
         $soal = $this->findSoalByIdentifier($token);
         if (!$this->hasAuthorizedAccess($soal)) {
             return response()->json(['has_submitted' => false], 403);
@@ -663,7 +670,7 @@ class SoalAccessController extends Controller
             $idParts[] = 'Tautan: ' . \Illuminate\Support\Str::limit($existing->link_url, 30);
         }
         if ($existing->hasText()) {
-            $idParts[] = 'Teks: ' . \Illuminate\Support\Str::limit($existing->text_content, 25);
+            $idParts[] = 'Jawaban Teks Tersimpan';
         }
         $identifier = !empty($idParts) ? implode(' + ', $idParts) : ($existing->file_original_name ?? 'Tugas Terkumpul');
 
@@ -671,6 +678,7 @@ class SoalAccessController extends Controller
         if ($existing->hasFile()) {
             foreach ($existing->getFilesList() as $f) {
                 $fId = $f->id ?? 0;
+                $sig = hash_hmac('sha256', "own-sub-{$soal->id}-{$fId}-{$existing->nim}", config('app.key'));
                 $filesData[] = [
                     'id'           => $fId,
                     'name'         => $f->file_original_name ?: basename($f->file_path),
@@ -679,6 +687,7 @@ class SoalAccessController extends Controller
                         'token'  => $soal->slug ?: $soal->unique_token,
                         'fileId' => $fId,
                         'nim'    => $existing->nim,
+                        'sig'    => $sig,
                     ]),
                 ];
             }
@@ -697,7 +706,7 @@ class SoalAccessController extends Controller
             'link_url'        => $existing->link_url,
             'links'           => $existing->getLinksList(),
             'links_count'     => $existing->getLinksCount(),
-            'text_content'    => $existing->text_content,
+            'has_text'        => $existing->hasText(),
         ]);
     }
 
@@ -717,11 +726,17 @@ class SoalAccessController extends Controller
             abort(403, 'Identitas NIM diperlukan untuk memverifikasi berkas.');
         }
 
+        $fileIdInt = (int) $fileId;
+        $providedSig = (string) $request->query('sig', '');
+        $expectedSig = hash_hmac('sha256', "own-sub-{$soal->id}-{$fileIdInt}-{$nim}", config('app.key'));
+        if (!$providedSig || !hash_equals($expectedSig, $providedSig)) {
+            abort(403, 'Tanda tangan unduhan berkas tidak valid.');
+        }
+
         $submission = Submission::where('soal_id', $soal->id)
             ->where('nim', $nim)
             ->firstOrFail();
 
-        $fileIdInt = (int) $fileId;
         if ($fileIdInt > 0) {
             $subFile = $submission->files()->findOrFail($fileIdInt);
             $realFile = $this->resolveStorageFile($subFile->file_path);

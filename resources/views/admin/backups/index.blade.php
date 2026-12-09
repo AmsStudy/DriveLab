@@ -6,17 +6,17 @@
 @section('content')
 
 {{-- Info Banner Ketahanan Server --}}
-<div class="mb-6 p-4 sm:p-5 rounded-2xl border border-emerald-500/20 bg-emerald-950/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="mb-6 p-4 sm:p-5 rounded-2xl border border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/80 dark:bg-emerald-950/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div class="flex items-start sm:items-center gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center flex-shrink-0 text-emerald-400">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 flex items-center justify-center flex-shrink-0 text-emerald-700 dark:text-emerald-400">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
             </svg>
         </div>
         <div>
-            <h3 class="text-sm font-semibold text-emerald-300">Perlindungan Data Aktif & Terjadwal</h3>
-            <p class="text-xs text-gray-400 mt-0.5">
-                Perintah destruktif (seperti <code class="text-emerald-400 font-mono bg-black/40 px-1 py-0.5 rounded">migrate:fresh</code>) telah dilindungi. Backup database otomatis dijadwalkan setiap pukul <strong>02:00 dini hari</strong> dengan kompresi gzip.
+            <h3 class="text-sm font-semibold text-emerald-900 dark:text-emerald-300">Perlindungan Data Aktif & Terjadwal</h3>
+            <p class="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
+                Perintah destruktif (seperti <code class="text-emerald-700 dark:text-emerald-400 font-mono bg-emerald-100/80 dark:bg-black/40 px-1 py-0.5 rounded">migrate:fresh</code>) telah dilindungi. Backup database otomatis dijadwalkan setiap pukul <strong>02:00 dini hari</strong> dengan kompresi gzip.
             </p>
         </div>
     </div>
@@ -24,7 +24,8 @@
     {{-- Tombol Buat Backup Manual --}}
     <div class="flex flex-col sm:flex-row items-center gap-2.5 flex-shrink-0">
         {{-- Backup DB Saja --}}
-        <form action="{{ route('admin.backups.create') }}" method="POST" onsubmit="return confirm('Buat snapshot database MySQL sekarang?');">
+        <form action="{{ route('admin.backups.create') }}" method="POST"
+              onsubmit="confirmAction(event, 'Buat snapshot database MySQL sekarang?', 'Ya, Buat Backup', false)">
             @csrf
             <button type="submit"
                     class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-md shadow-emerald-500/20 whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 cursor-pointer">
@@ -36,7 +37,8 @@
         </form>
 
         {{-- Backup DB + File Storage --}}
-        <form action="{{ route('admin.backups.create') }}" method="POST" onsubmit="return confirm('Buat backup lengkap (Database MySQL + Berkas Gambar & Tugas Lab)? Proses pengarsipan berkas mungkin membutuhkan waktu beberapa detik.');">
+        <form action="{{ route('admin.backups.create') }}" method="POST"
+              onsubmit="confirmAction(event, 'Buat backup lengkap (Database MySQL + Berkas Gambar & Tugas Lab)? Proses pengarsipan berkas mungkin membutuhkan waktu beberapa detik.', 'Ya, Backup Lengkap', false)">
             @csrf
             <input type="hidden" name="with_files" value="1">
             <button type="submit"
@@ -52,27 +54,27 @@
 </div>
 
 {{-- Tabel Daftar File Backup --}}
-<div class="bg-[#0F1713] border border-[#1A2820] rounded-2xl overflow-hidden shadow-xl">
-    <div class="px-5 py-4 border-b border-[#1A2820] flex items-center justify-between">
+<div class="bg-white dark:bg-[#0F1713] border border-gray-200 dark:border-[#1A2820] rounded-2xl overflow-hidden shadow-xl">
+    <div class="px-5 py-4 border-b border-gray-200 dark:border-[#1A2820] flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
             </svg>
-            <h2 class="text-sm font-semibold text-gray-200">Arsip File Snapshot Database & Berkas</h2>
+            <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-200">Arsip File Snapshot Database & Berkas</h2>
         </div>
-        <span class="text-xs px-2.5 py-1 rounded-full font-medium bg-[#1A2820] text-gray-400 border border-gray-700/40">
+        <span class="text-xs px-2.5 py-1 rounded-full font-medium bg-gray-100 dark:bg-[#1A2820] text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700/40">
             {{ count($backups) }} File Tersedia
         </span>
     </div>
 
     @if(empty($backups))
         <div class="p-12 text-center">
-            <div class="w-16 h-16 rounded-2xl bg-gray-800/40 border border-gray-700/30 flex items-center justify-center mx-auto mb-3.5 text-gray-500">
+            <div class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/30 flex items-center justify-center mx-auto mb-3.5 text-gray-400 dark:text-gray-500">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                 </svg>
             </div>
-            <h3 class="text-sm font-semibold text-gray-300">Belum Ada File Backup</h3>
+            <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-300">Belum Ada File Backup</h3>
             <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
                 Pilih salah satu tombol di atas untuk membuat arsip cadangan database atau berkas storage.
             </p>
@@ -81,7 +83,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead>
-                    <tr class="border-b border-[#1A2820] text-[11px] font-bold text-gray-500 uppercase tracking-wider bg-[#0B110E]">
+                    <tr class="border-b border-gray-200 dark:border-[#1A2820] text-[11px] font-bold text-gray-500 uppercase tracking-wider bg-gray-50 dark:bg-[#0B110E]">
                         <th class="py-3 px-5">Nama File Backup</th>
                         <th class="py-3 px-5">Kategori</th>
                         <th class="py-3 px-5">Ukuran</th>
@@ -131,7 +133,7 @@
                                 <div class="inline-flex items-center gap-2 justify-end">
                                     {{-- Download --}}
                                     <a href="{{ route('admin.backups.download', $b['filename']) }}"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 transition-colors"
+                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
                                        title="Unduh File">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -141,7 +143,7 @@
 
                                     {{-- Hapus --}}
                                     <form action="{{ route('admin.backups.destroy', $b['filename']) }}" method="POST"
-                                          onsubmit="return confirm('Hapus file backup {{ $b['filename'] }}? Tindakan ini tidak dapat dibatalkan.');">
+                                          onsubmit="confirmAction(event, @js("Hapus file backup {$b['filename']}? Tindakan ini tidak dapat dibatalkan."), 'Ya, Hapus', true)">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
