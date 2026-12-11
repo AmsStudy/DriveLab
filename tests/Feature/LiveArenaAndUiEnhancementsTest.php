@@ -668,12 +668,14 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         ]);
 
         // View mahasiswa menampilkan .doc,.docx dan tidak menduplikasi formData.append('file', ...)
+        // serta menyembunyikan empty-state materi jika hanya pengumpulan tugas tanpa lampiran/catatan
         $viewHtml = $this->withSession(["soal_access_{$soal->unique_token}" => true])
             ->get(route('soal.view', $soal->unique_token))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('.doc,.docx', $viewHtml);
         $this->assertStringNotContainsString("formData.append('file', selectedFiles[0])", $viewHtml);
+        $this->assertStringNotContainsString('Dokumen ini belum memiliki file atau materi yang diunggah.', $viewHtml);
 
         // File .docx dengan byte acak <?= di stream biner tetap lolos saat 'word' diizinkan
         $docx = \Illuminate\Http\UploadedFile::fake()->createWithContent('laporan.docx', "PK\x03\x04dummy<?=binary");

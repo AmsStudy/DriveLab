@@ -2499,7 +2499,7 @@ html:not(.dark) .soal-lock-btn-secondary:hover {
             @endforeach
         </div>
 
-    @elseif($linkAttachments->isEmpty() && empty($soal->content_text))
+    @elseif($linkAttachments->isEmpty() && empty($soal->content_text) && !$soal->is_submission_enabled)
 
         {{-- Empty State --}}
         <div class="empty-state">
