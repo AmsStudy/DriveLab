@@ -91,8 +91,10 @@ class FileSecurityService
                     return [false, "File terdeteksi sebagai binary executable Linux (ELF Header)."];
                 }
 
-                // Cek tag PHP tersembunyi dalam file teks/gambar
-                if (preg_match('/<\?(php|=|s)/i', $header)) {
+                // Cek tag PHP tersembunyi dalam file teks/gambar (hindari false-positive byte acak di arsip biner/office)
+                $binaryDocExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz', 'pkt', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
+                $phpPattern = in_array($ext, $binaryDocExts, true) ? '/<\?php\b/i' : '/<\?(php|=)/i';
+                if (preg_match($phpPattern, $header)) {
                     return [false, "File mengandung script kode executable yang tidak diizinkan."];
                 }
             }

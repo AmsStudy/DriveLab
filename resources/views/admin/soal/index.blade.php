@@ -1964,6 +1964,13 @@ document.addEventListener('DOMContentLoaded', () => {
         @if(old('active_until')) document.getElementById('edit_modal_active_until').value = @json(old('active_until')); @endif
         @if(old('deadline_at')) document.getElementById('edit_modal_deadline_at').value = @json(old('deadline_at')); @endif
         @if(old('submission_instructions')) document.getElementById('edit_modal_submission_instructions').value = @json(old('submission_instructions')); @endif
+        @if(is_array(old('allowed_extensions')))
+            const oldExts = @json(old('allowed_extensions'));
+            ['all', 'pdf', 'word', 'excel', 'ppt', 'image', 'archive', 'pkt'].forEach(ext => {
+                const cb = document.getElementById('edit_ext_' + ext);
+                if (cb) cb.checked = oldExts.includes(ext);
+            });
+        @endif
         @if(old('classes')) document.getElementById('edit_modal_classes').value = @json(old('classes')); @endif
         @if(old('max_files')) if (document.getElementById('edit_modal_max_files')) document.getElementById('edit_modal_max_files').value = @json(old('max_files')); @endif
         @if(old('max_file_size_mb')) if (document.getElementById('edit_modal_max_file_size_mb')) document.getElementById('edit_modal_max_file_size_mb').value = @json(old('max_file_size_mb')); @endif

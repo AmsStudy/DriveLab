@@ -649,4 +649,40 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
             $res2->viewData('clientQuestions')->pluck('id')->all()
         );
     }
+
+    public function test_word_upload_and_single_payload_in_soal_view(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('private');
+
+        $soal = Soal::create([
+            'user_id'               => $this->admin->id,
+            'title'                 => 'Tugas Laporan Word',
+            'kode_unik'             => 'WRD-001',
+            'password'              => Hash::make('secret123'),
+            'access_type'           => 'lifetime',
+            'is_submission_enabled' => true,
+            'submission_types'      => ['file'],
+            'allowed_extensions'    => ['pdf', 'word', 'archive'],
+            'deadline_at'           => now()->addDays(2),
+            'is_active'             => true,
+        ]);
+
+        // View mahasiswa menampilkan .doc,.docx dan tidak menduplikasi formData.append('file', ...)
+        $viewHtml = $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->get(route('soal.view', $soal->unique_token))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('.doc,.docx', $viewHtml);
+        $this->assertStringNotContainsString("formData.append('file', selectedFiles[0])", $viewHtml);
+
+        // File .docx dengan byte acak <?= di stream biner tetap lolos saat 'word' diizinkan
+        $docx = \Illuminate\Http\UploadedFile::fake()->createWithContent('laporan.docx', "PK\x03\x04dummy<?=binary");
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->postJson(route('soal.submitTask', $soal->unique_token), [
+                'nim'   => '13020230999',
+                'nama'  => 'Mahasiswa Word',
+                'files' => [$docx],
+            ])
+            ->assertOk();
+    }
 }

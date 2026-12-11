@@ -3906,8 +3906,14 @@ document.getElementById('submission-form').addEventListener('submit', async func
 
     if (!existingData && nimVal.length >= 9) {
         try {
+            const checkController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const checkTimer = checkController ? setTimeout(() => checkController.abort(), 4000) : null;
             const checkUrl = '{{ route('soal.checkSubmission', ['token' => $soal->slug ?: $soal->unique_token], false) }}?nim=' + encodeURIComponent(nimVal) + '&nama=' + encodeURIComponent(namaVal);
-            const r = await fetch(checkUrl, { headers: { 'Accept': 'application/json' } });
+            const r = await fetch(checkUrl, {
+                headers: { 'Accept': 'application/json' },
+                signal: checkController ? checkController.signal : undefined
+            });
+            if (checkTimer) clearTimeout(checkTimer);
             const res = await r.json();
             if (res && res.has_submitted) {
                 res.nim = nimVal;
@@ -4013,9 +4019,6 @@ document.getElementById('submission-form').addEventListener('submit', async func
         selectedFiles.forEach(f => {
             formData.append('files[]', f);
         });
-        if (selectedFiles[0]) {
-            formData.append('file', selectedFiles[0]);
-        }
     }
     if (filledLinks.length > 0) {
         filledLinks.forEach(u => {
@@ -4043,18 +4046,31 @@ document.getElementById('submission-form').addEventListener('submit', async func
         xhr.upload.onprogress = function(e) {
             if (e.lengthComputable) {
                 const percent = Math.round((e.loaded / e.total) * 100);
-                setLoading(true, `Mengunggah berkas (${percent}%)...`);
+                if (percent >= 100) {
+                    setLoading(true, 'Memverifikasi & menyimpan berkas...');
+                } else {
+                    setLoading(true, `Mengunggah berkas (${percent}%)...`);
+                }
             }
         };
     }
 
     xhr.onload = function() {
         setLoading(false);
-        let result;
+        let result = null;
         try {
-            result = JSON.parse(xhr.responseText);
+            result = xhr.responseText ? JSON.parse(xhr.responseText) : null;
         } catch {
-            showAlert('error', 'Server error: ' + xhr.responseText.substring(0, 120));
+            if (xhr.status === 413) {
+                showAlert('error', 'Ukuran total berkas terlalu besar untuk server (HTTP 413). Silakan perkecil ukuran berkas atau unggah lebih sedikit file.');
+                return;
+            }
+            showAlert('error', `Gagal memproses respons server (HTTP ${xhr.status}). Silakan coba lagi.`);
+            return;
+        }
+
+        if (xhr.status === 413) {
+            showAlert('error', 'Ukuran total berkas terlalu besar untuk server (HTTP 413). Silakan perkecil ukuran berkas atau unggah lebih sedikit file.');
             return;
         }
 
@@ -4092,10 +4108,21 @@ document.getElementById('submission-form').addEventListener('submit', async func
                 checkExistingSubmission(nimVal);
             }
         } else {
-            let errorMsg = result.message || result.error || 'Terjadi kesalahan saat mengunggah.';
-            if (result.errors) {
+            let errorMsg = (result && (result.message || result.error)) || '';
+            if (result && result.errors) {
                 const firstKey = Object.keys(result.errors)[0];
-                errorMsg = result.errors[firstKey][0];
+                if (firstKey && result.errors[firstKey] && result.errors[firstKey][0]) {
+                    errorMsg = result.errors[firstKey][0];
+                }
+            }
+            if (!errorMsg) {
+                if (xhr.status === 429) {
+                    errorMsg = 'Terlalu banyak percobaan pengiriman. Tunggu beberapa detik lalu coba lagi.';
+                } else if (xhr.status >= 500) {
+                    errorMsg = `Server sedang sibuk atau gagal menyimpan berkas (HTTP ${xhr.status}). Silakan coba lagi.`;
+                } else {
+                    errorMsg = `Terjadi kesalahan saat mengunggah (HTTP ${xhr.status}).`;
+                }
             }
             if (xhr.status === 403 && (errorMsg.includes('waktu akses') || errorMsg.includes('Batas waktu') || errorMsg.includes('tidak aktif'))) {
                 showAccessEndedModal({
