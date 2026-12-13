@@ -687,4 +687,49 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
             ])
             ->assertOk();
     }
+
+    public function test_quiz_and_soal_slug_generation_handles_soft_deleted_records(): void
+    {
+        // Kuis dengan judul sama seperti yang sudah dihapus ke Recycle Bin (soft delete)
+        $deletedQuiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'ASISTENSI III SI_PTI (2026)',
+            'time_limit_minutes' => 15,
+            'is_active'          => true,
+        ]);
+        $this->assertEquals('asistensi-iii-si-pti-2026', $deletedQuiz->slug);
+        $deletedQuiz->delete();
+
+        $this->actingAs($this->admin)->post(route('admin.quizzes.store'), [
+            'title'              => 'ASISTENSI III SI_PTI (2026)',
+            'time_limit_minutes' => 15,
+        ])->assertRedirect();
+
+        $newQuiz = Quiz::where('title', 'ASISTENSI III SI_PTI (2026)')->first();
+        $this->assertNotNull($newQuiz);
+        $this->assertEquals('asistensi-iii-si-pti-2026-1', $newQuiz->slug);
+
+        // Soal dengan judul sama seperti yang sudah dihapus ke Recycle Bin (soft delete)
+        $deletedSoal = Soal::create([
+            'user_id'     => $this->admin->id,
+            'title'       => 'Modul Jaringan 2026',
+            'kode_unik'   => 'NET-2026-A',
+            'password'    => Hash::make('secret123'),
+            'access_type' => 'lifetime',
+            'is_active'   => true,
+        ]);
+        $this->assertEquals('modul-jaringan-2026', $deletedSoal->slug);
+        $deletedSoal->delete();
+
+        $this->actingAs($this->admin)->post(route('admin.soal.store'), [
+            'title'       => 'Modul Jaringan 2026',
+            'kode_unik'   => 'NET-2026-B',
+            'password'    => 'secret123',
+            'access_type' => 'lifetime',
+        ])->assertRedirect();
+
+        $newSoal = Soal::where('kode_unik', 'NET-2026-B')->first();
+        $this->assertNotNull($newSoal);
+        $this->assertEquals('modul-jaringan-2026-1', $newSoal->slug);
+    }
 }

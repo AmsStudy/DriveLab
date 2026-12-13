@@ -69,14 +69,14 @@ class Quiz extends Model
             if (empty($quiz->access_code)) {
                 do {
                     $code = 'LAB-' . strtoupper(Str::random(5));
-                } while (static::where('access_code', $code)->exists());
+                } while (static::withTrashed()->where('access_code', $code)->exists());
                 $quiz->access_code = $code;
             }
 
             if (empty($quiz->unique_token)) {
                 do {
                     $token = Str::lower(Str::random(8));
-                } while (static::where('unique_token', $token)->exists());
+                } while (static::withTrashed()->where('unique_token', $token)->exists());
                 $quiz->unique_token = $token;
             }
         });
@@ -93,7 +93,7 @@ class Quiz extends Model
 
         $slug = $base;
         $counter = 1;
-        while (static::where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+        while (static::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = "{$base}-{$counter}";
             $counter++;
         }

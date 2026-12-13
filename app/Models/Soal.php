@@ -72,7 +72,7 @@ class Soal extends Model
             if (empty($soal->unique_token)) {
                 do {
                     $token = Str::random(6);
-                } while (static::where('unique_token', $token)->exists());
+                } while (static::withTrashed()->where('unique_token', $token)->exists());
                 $soal->unique_token = $token;
             }
         });
@@ -93,7 +93,7 @@ class Soal extends Model
 
         $slug = $base;
         $counter = 1;
-        while (static::where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+        while (static::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = "{$base}-{$counter}";
             $counter++;
         }
