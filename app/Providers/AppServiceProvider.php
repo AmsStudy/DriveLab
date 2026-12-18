@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
             $this->app->isProduction() || env('PROTECT_DATABASE', true)
         );
 
-        if (env('APP_ENV') !== 'local') {
+        if (!$this->app->environment('local')) {
             URL::forceScheme('https');
         }
 

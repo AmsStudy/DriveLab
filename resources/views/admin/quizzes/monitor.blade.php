@@ -605,7 +605,7 @@
                             <span class="text-xs font-semibold"
                                   :class="item.is_online ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'"
                                   x-text="item.is_online ? 'Online' : 'Idle / Offline'"></span>
-                            <span class="text-[10px] text-gray-400 dark:text-gray-500 font-mono" x-text="'&bull; ' + item.last_heartbeat_human"></span>
+                            <span class="text-[10px] text-gray-400 dark:text-gray-500 font-mono" x-text="'\u2022 ' + item.last_heartbeat_human"></span>
                         </div>
 
                         {{-- Lock Badge / Tab Switch Warning --}}
@@ -1467,9 +1467,10 @@ function liveExamMonitor(quizId, initialData = null) {
         },
 
         confirmForceSubmit(item) {
+            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             Swal.fire({
                 title: 'Paksa Kumpulkan Ujian?',
-                html: `Apakah Anda yakin ingin mengumpulkan ujian untuk <b>${item.student_name} (${item.nim})</b> sekarang?<br><small class="text-gray-400">Jawaban yang telah di-autosave sejauh ini akan dihitung sebagai skor final.</small>`,
+                html: `Apakah Anda yakin ingin mengumpulkan ujian untuk <b>${esc(item.student_name)} (${esc(item.nim)})</b> sekarang?<br><small class="text-gray-400">Jawaban yang telah di-autosave sejauh ini akan dihitung sebagai skor final.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#EF4444',

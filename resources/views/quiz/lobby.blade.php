@@ -444,14 +444,14 @@
                                              </div>
                                              @foreach($quiz->getClassesList() as $cls)
                                                  <button type="button" 
-                                                         @click="selectClass('{{ $cls }}', 'Kelas {{ $cls }}')"
+                                                         @click="selectClass(@js($cls), @js('Kelas ' . $cls))"
                                                          class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all cursor-pointer mb-0.5"
-                                                         :class="selected === '{{ $cls }}' ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-500/30' : 'text-gray-700 dark:text-gray-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-300'">
+                                                         :class="selected === @js($cls) ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-500/30' : 'text-gray-700 dark:text-gray-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-300'">
                                                      <span class="flex items-center gap-2">
-                                                         <span class="w-1.5 h-1.5 rounded-full" :class="selected === '{{ $cls }}' ? 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_#10B981]' : 'bg-gray-400 dark:bg-gray-600'"></span>
+                                                         <span class="w-1.5 h-1.5 rounded-full" :class="selected === @js($cls) ? 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_#10B981]' : 'bg-gray-400 dark:bg-gray-600'"></span>
                                                          <span>Kelas {{ $cls }}</span>
                                                      </span>
-                                                     <svg x-show="selected === '{{ $cls }}'" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                     <svg x-show="selected === @js($cls)" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                                  </button>
                                              @endforeach
                                         </div>
@@ -713,7 +713,7 @@
                                     }
                                 });
                             } else {
-                                alert('NIM harus terdiri dari 9 hingga 20 digit angka (0-9).');
+                                alert('NIM maksimal 11 digit angka (0-9).');
                             }
                             lobbyNim.focus();
                             return false;

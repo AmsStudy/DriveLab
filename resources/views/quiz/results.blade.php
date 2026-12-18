@@ -352,7 +352,7 @@
 <body class="flex flex-col min-h-screen">
 
     {{-- Top App Bar --}}
-    <header class="border-b border-[#1A2820] bg-[#090D0B]/80 backdrop-blur-md sticky top-0 z-40">
+    <header class="border-b border-gray-200 dark:border-[#1A2820] bg-white/85 dark:bg-[#090D0B]/80 backdrop-blur-md sticky top-0 z-40">
         <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 text-gray-900 dark:text-white font-bold group">
                 <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center p-1 shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
@@ -494,6 +494,10 @@
                                 </div>
                             </div>
 
+                            @if(!$ans->question)
+                                @continue
+                            @endif
+
                             {{-- Question Image (if uploaded) --}}
                             @if(!empty($ans->question->image_path))
                                 <div class="mb-3 flex items-center justify-center">
@@ -546,15 +550,15 @@
                                                 @endphp
                                                 <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 {{ $isBlankCorrect ? 'border-emerald-500/50 bg-emerald-500/10' : ($userVal === '' ? 'border-gray-200 dark:border-gray-800 bg-gray-500/5' : 'border-rose-500/50 bg-rose-500/10') }}">
                                                     <div class="min-w-0">
-                                                        <div class="flex items-center gap-1.5 font-mono text-[11px] text-gray-400 mb-0.5">
+                                                        <div class="flex items-center gap-1.5 font-mono text-[11px] text-gray-500 dark:text-gray-400 mb-0.5">
                                                             <span class="font-bold">Titik-titik #{{ $bIdx + 1 }}</span>
                                                         </div>
-                                                        <div class="font-mono font-bold text-xs {{ $isBlankCorrect ? 'text-emerald-400' : ($userVal === '' ? 'text-gray-400 italic' : 'text-rose-400') }}">
+                                                        <div class="font-mono font-bold text-xs {{ $isBlankCorrect ? 'text-emerald-600 dark:text-emerald-400' : ($userVal === '' ? 'text-gray-500 dark:text-gray-400 italic' : 'text-rose-600 dark:text-rose-400') }}">
                                                             {{ $userVal !== '' ? $userVal : '(Tidak Dijawab)' }}
                                                         </div>
                                                         @if($canRevealCorrect)
-                                                            <div class="text-[10px] text-gray-400 mt-1">
-                                                                Kunci: <span class="font-mono text-emerald-400 font-semibold">{{ $rawKey }}</span>
+                                                            <div class="text-[10px] text-gray-500 dark:text-gray-400 mt-1">
+                                                                Kunci: <span class="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">{{ $rawKey }}</span>
                                                             </div>
                                                         @endif
                                                     </div>

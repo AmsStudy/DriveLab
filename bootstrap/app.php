@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return redirect()->back()
-                ->withInput($request->except(['password', '_token']))
+                ->withInput($request->except(['password', 'password_confirmation', 'current_password', '_token']))
                 ->with('warning', 'Sesi halaman Anda sempat terputus/kedaluwarsa karena padatnya akses bersamaan di jaringan lab. Keamanan telah disegarkan otomatis, silakan ulangi kembali.');
         });
     })->create();

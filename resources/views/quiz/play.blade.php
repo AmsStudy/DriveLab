@@ -1039,10 +1039,6 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
                     <span>Aktifkan Layar Penuh & Mulai Ujian</span>
                 </button>
-                <button type="button" @click="bypassFullscreenFallback()"
-                        class="text-xs text-gray-400 hover:text-emerald-400 py-1 transition-colors underline cursor-pointer">
-                    Kendala layar penuh di browser Anda? Lanjutkan langsung
-                </button>
             </div>
         </div>
     </div>
@@ -1734,6 +1730,7 @@
                 },
 
                 triggerBackgroundSync(isImmediate = false) {
+                    const wasOffline = this.syncStatus === 'offline';
                     this.syncStatus = 'saving';
                     if (this.syncDebounceTimer) clearTimeout(this.syncDebounceTimer);
 
@@ -1767,7 +1764,6 @@
                             }
 
                             if (data.success) {
-                                const wasOffline = this.syncStatus === 'offline';
                                 this.syncStatus = 'synced';
 
                                 if (wasOffline && window.Swal) {
@@ -2349,6 +2345,7 @@
                 setupKeyboardShortcuts() {
                     window.addEventListener('keydown', (e) => {
                         if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+                        if (this.isLocked || this.isExamPaused || this.penaltySeconds > 0 || this.showFullscreenWarning || this.showDrawer || this.isSubmitting) return;
 
                         const key = e.key.toUpperCase();
                         if (['1', '2', '3', '4'].includes(key)) {
@@ -2708,6 +2705,8 @@
                     if (this.penaltyTimerInterval) clearInterval(this.penaltyTimerInterval);
                     if (this.fullscreenToleranceInterval) clearInterval(this.fullscreenToleranceInterval);
                     if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
+                    if (this.timerInterval) clearInterval(this.timerInterval);
+                    if (this.sessionHeartbeatInterval) clearInterval(this.sessionHeartbeatInterval);
 
                     if (window.showLoading) {
                         window.showLoading('MENGIRIM JAWABAN...', 'Sistem sedang menghitung akurasi dan skor evaluasi...');

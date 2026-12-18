@@ -23,7 +23,7 @@ class CategorySeeder extends Seeder
         ];
 
         $user = \App\Models\User::first();
-        $adminId = $user ? $user->id : 1;
+        $adminId = $user?->id;
 
         foreach ($categories as $cat) {
             Category::firstOrCreate(

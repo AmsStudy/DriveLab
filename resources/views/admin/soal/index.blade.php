@@ -35,6 +35,7 @@
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
             <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Nonaktif</option>
             <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>Expired</option>
+            <option value="scheduled" {{ request('status') === 'scheduled' ? 'selected' : '' }}>Terjadwal</option>
         </select>
 
         <button type="submit" id="search-btn"
@@ -159,7 +160,8 @@
                                     {{-- Baris 2: Kode Akses & Metadata di Bawah Nama Dokumen --}}
                                     <div class="flex items-center gap-2 mt-1.5 flex-wrap">
                                         <button type="button"
-                                                onclick="copyToClipboard('{{ $accessCode }}', 'Kode akses ({{ $accessCode }}) berhasil disalin!')"
+                                                data-code="{{ $accessCode }}"
+                                                onclick="copyToClipboard(this.dataset.code, `Kode akses (${this.dataset.code}) berhasil disalin!`)"
                                                 title="Klik untuk menyalin kode akses mahasiswa: {{ $accessCode }}"
                                                 class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-[#142019] hover:bg-emerald-100 dark:hover:bg-[#1A2E22] border border-emerald-200 dark:border-[#1E3327] hover:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-mono text-[11px] font-semibold transition-all group/code cursor-pointer shadow-sm">
                                             <span class="text-emerald-800 dark:text-emerald-300 font-bold group-hover/code:text-emerald-950 dark:group-hover/code:text-emerald-200">{{ $accessCode }}</span>
@@ -176,7 +178,9 @@
                                                 {{-- Tombol Gembok Kompak (Hanya Ikon Saja) --}}
                                                 <button type="button"
                                                         id="pwd-badge-closed-{{ $soal->id }}"
-                                                        onclick="toggleDocPassword({{ $soal->id }}, '{{ addslashes($plainPwd) }}', '{{ addslashes($soal->title) }}')"
+                                                        data-pwd="{{ $plainPwd }}"
+                                                        data-title="{{ $soal->title }}"
+                                                        onclick="toggleDocPassword({{ $soal->id }}, this.dataset.pwd, this.dataset.title)"
                                                         title="Klik untuk melihat password dokumen"
                                                         class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 hover:border-amber-500/50 text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition-all cursor-pointer shadow-sm active:scale-95 group/lock">
                                                     <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 group-hover/lock:text-amber-700 dark:group-hover/lock:text-amber-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,7 +202,8 @@
                                                     <span class="select-all font-bold tracking-wider text-amber-900 dark:!text-amber-200">{{ $plainPwd ?: '••••••••' }}</span>
                                                     @if($plainPwd)
                                                     <button type="button"
-                                                            onclick="copyToClipboard('{{ addslashes($plainPwd) }}', 'Password dokumen berhasil disalin!')"
+                                                            data-pwd="{{ $plainPwd }}"
+                                                            onclick="copyToClipboard(this.dataset.pwd, 'Password dokumen berhasil disalin!')"
                                                             title="Salin password"
                                                             class="text-amber-600 dark:text-amber-400/80 hover:text-amber-800 dark:hover:text-amber-200 cursor-pointer transition-colors flex-shrink-0">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

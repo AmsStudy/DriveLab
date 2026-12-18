@@ -870,4 +870,65 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
             ->assertSee('value="user@example.com"', false)
             ->assertDontSee(':value="old(', false);
     }
+
+    public function test_expired_ongoing_attempt_in_start_redirects_to_results_and_max_attempts_is_per_session(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Start Flow',
+            'session_status'     => 'started',
+            'current_session'    => 1,
+            'time_limit_minutes' => 10,
+            'max_attempts'       => 1,
+            'is_active'          => true,
+        ]);
+
+        // Ongoing attempt from 20 minutes ago (expired beyond 10m + 30s grace)
+        $expiredAttempt = QuizAttempt::create([
+            'quiz_id'        => $quiz->id,
+            'session_number' => 1,
+            'nim'            => '13020230801',
+            'student_name'   => 'Mahasiswa Expired',
+            'started_at'     => now()->subMinutes(20),
+        ]);
+
+        $res = $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '13020230801',
+            'nama' => 'Mahasiswa Expired',
+        ]);
+
+        $res->assertRedirect(route('quiz.results', ['token' => $quiz->unique_token, 'attempt' => $expiredAttempt->id]));
+        $this->assertNotNull($expiredAttempt->fresh()->completed_at);
+
+        // Moving to Session 2 must allow the same NIM to start a fresh attempt despite max_attempts = 1 in Session 1
+        $quiz->update(['current_session' => 2]);
+
+        $resS2 = $this->post(route('quiz.start', $quiz->unique_token), [
+            'nim'  => '13020230801',
+            'nama' => 'Mahasiswa Expired',
+        ]);
+
+        $s2Attempt = QuizAttempt::where('quiz_id', $quiz->id)->where('session_number', 2)->first();
+        $this->assertNotNull($s2Attempt);
+        $resS2->assertRedirect(route('quiz.play', ['token' => $quiz->unique_token, 'attempt' => $s2Attempt->id]));
+    }
+
+    public function test_login_redirect_preserves_flash_status_and_superadmin_cannot_self_delete(): void
+    {
+        $this->withSession(['status' => 'Password berhasil direset.'])
+            ->get(route('login'))
+            ->assertRedirect(route('home', ['admin_login' => 1]))
+            ->assertSessionHas('status', 'Password berhasil direset.');
+
+        $superAdmin = User::factory()->create([
+            'role'   => 'superadmin',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrorsIn('userDeletion', 'password');
+
+        $this->assertNotNull(User::find($superAdmin->id));
+    }
 }

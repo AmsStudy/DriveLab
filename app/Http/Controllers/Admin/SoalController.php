@@ -8,6 +8,7 @@ use App\Models\Soal;
 use App\Models\Submission;
 use Illuminate\Http\Request;
 use ZipArchive;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -33,9 +34,9 @@ class SoalController extends Controller
             } elseif ($request->status === 'inactive') {
                 $query->where('is_active', false);
             } elseif ($request->status === 'expired') {
-                $query->where('access_type', 'scheduled')->where('active_until', '<', now());
+                $query->where('is_active', true)->where('access_type', 'scheduled')->where('active_until', '<', now());
             } elseif ($request->status === 'scheduled') {
-                $query->where('access_type', 'scheduled')->where('active_from', '>', now());
+                $query->where('is_active', true)->where('access_type', 'scheduled')->where('active_from', '>', now());
             }
         }
 
@@ -444,51 +445,63 @@ class SoalController extends Controller
             $data['plain_password'] = $validated['password'];
         }
 
-        $soal->update($data);
-
-        // Hapus file/lampiran spesifik jika diminta
-        if ($request->has('delete_attachments') && is_array($request->delete_attachments)) {
-            $attachmentsToDelete = $soal->attachments()->whereIn('id', $request->delete_attachments)->get();
-            foreach ($attachmentsToDelete as $att) {
-                if ($att->isFile() && $att->file_path) {
-                    Storage::disk('private')->delete($att->file_path);
-                }
-                $att->delete();
-            }
-        }
-
-        // Update hak download lampiran file yang sudah ada
-        if ($request->has('attachment_downloadable') && is_array($request->attachment_downloadable)) {
-            foreach ($soal->attachments()->where('type', 'file')->get() as $existingAtt) {
-                $canDl = !empty($request->attachment_downloadable[$existingAtt->id]);
-                $existingAtt->update(['is_downloadable' => $canDl]);
-            }
-        }
-
-        // Tambahkan file baru (maks total 15 file)
         if ($request->hasFile('files')) {
-            $remainingCount = $soal->attachments()->where('type', 'file')->count();
+            $deleteIds = ($request->has('delete_attachments') && is_array($request->delete_attachments))
+                ? $request->delete_attachments
+                : [];
+            $remainingCount = $soal->attachments()
+                ->where('type', 'file')
+                ->when(!empty($deleteIds), fn ($q) => $q->whereNotIn('id', $deleteIds))
+                ->count();
             $newFilesCount = count($request->file('files'));
-            
+
             if ($remainingCount + $newFilesCount > 15) {
                 return redirect()->back()->withErrors(['files' => 'Total file tidak boleh melebihi 15.'])->withInput();
             }
-
-            $fileDl = $request->input('file_downloadable', []);
-
-            foreach ($request->file('files') as $idx => $file) {
-                $canDownload = isset($fileDl[$idx]) ? (bool)$fileDl[$idx] : true;
-
-                $soal->attachments()->create([
-                    'type'               => 'file',
-                    'file_original_name' => $file->getClientOriginalName(),
-                    'file_type'          => $file->getClientOriginalExtension(),
-                    'file_size'          => $file->getSize(),
-                    'file_path'          => $file->store('soals', 'private'),
-                    'is_downloadable'    => $canDownload,
-                ]);
-            }
         }
+
+        DB::transaction(function () use ($request, $soal, $data) {
+            $soal->update($data);
+
+            // Hapus file/lampiran spesifik jika diminta
+            if ($request->has('delete_attachments') && is_array($request->delete_attachments)) {
+                $attachmentsToDelete = $soal->attachments()->whereIn('id', $request->delete_attachments)->get();
+                foreach ($attachmentsToDelete as $att) {
+                    if ($att->isFile() && $att->file_path) {
+                        Storage::disk('private')->delete($att->file_path);
+                    }
+                    $att->delete();
+                }
+            }
+
+            // Update hak download lampiran file yang sudah ada
+            if ($request->has('attachment_downloadable') && is_array($request->attachment_downloadable)) {
+                foreach ($soal->attachments()->where('type', 'file')->get() as $existingAtt) {
+                    $canDl = !empty($request->attachment_downloadable[$existingAtt->id]);
+                    $existingAtt->update(['is_downloadable' => $canDl]);
+                }
+            }
+
+            // Tambahkan file baru (maks total 15 file)
+            if ($request->hasFile('files')) {
+                $fileDl = $request->input('file_downloadable', []);
+
+                foreach ($request->file('files') as $idx => $file) {
+                    $canDownload = $soal->is_downloadable
+                        ? (isset($fileDl[$idx]) ? (bool) $fileDl[$idx] : true)
+                        : false;
+
+                    $soal->attachments()->create([
+                        'type'               => 'file',
+                        'file_original_name' => $file->getClientOriginalName(),
+                        'file_type'          => $file->getClientOriginalExtension(),
+                        'file_size'          => $file->getSize(),
+                        'file_path'          => $file->store('soals', 'private'),
+                        'is_downloadable'    => $canDownload,
+                    ]);
+                }
+            }
+        });
 
         // Tambahkan link baru (jika ada)
         if ($request->filled('links') && is_array($request->links)) {
@@ -585,7 +598,7 @@ class SoalController extends Controller
             $query->where('title', 'like', '%' . $request->search . '%');
         }
 
-        $soals = $query->with(['category', 'admin'])->latest('deleted_at')->paginate(15);
+        $soals = $query->with(['category', 'admin', 'attachments'])->withCount('attachments')->latest('deleted_at')->paginate(15);
         $trashedSoalsCount = ($user->isSuperAdmin() ? Soal::onlyTrashed() : Soal::onlyTrashed()->where('user_id', $user->id))->count();
         $trashedQuizzesCount = ($user->isSuperAdmin() ? \App\Models\Quiz::onlyTrashed() : \App\Models\Quiz::onlyTrashed()->where('user_id', $user->id))->count();
         

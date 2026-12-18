@@ -312,7 +312,8 @@
 
                             {{-- Duplicate Quiz --}}
                             <form method="POST" action="{{ route('admin.quizzes.duplicate', $quiz) }}" class="inline"
-                                  onsubmit="confirmAction(event, 'Duplikasi kuis \'{{ addslashes($quiz->title) }}\' beserta seluruh {{ $quiz->questions_count }} butir soal?', 'Ya, Duplikasi Kuis', false)">
+                                  data-confirm-msg="Duplikasi kuis '{{ $quiz->title }}' beserta seluruh {{ $quiz->questions_count }} butir soal?"
+                                  onsubmit="confirmAction(event, this.dataset.confirmMsg, 'Ya, Duplikasi Kuis', false)">
                                 @csrf
                                 <button type="submit" title="Duplikasi Kuis (Salin Soal & Pengaturan)"
                                         class="p-1.5 rounded-lg text-gray-400 hover:text-teal-400 hover:bg-teal-500/10 transition-colors cursor-pointer">

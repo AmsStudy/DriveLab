@@ -93,7 +93,7 @@
                                     <div class="flex items-center gap-2 mt-1">
                                         <span class="text-xs text-red-400">Dihapus: {{ $soal->deleted_at->format('d M Y H:i') }}</span>
                                         @if(auth()->user()->isSuperAdmin())
-                                            <span class="text-xs text-gray-600">· Oleh: {{ $soal->admin->name }}</span>
+                                            <span class="text-xs text-gray-600">· Oleh: {{ $soal->admin?->name ?? '—' }}</span>
                                         @endif
                                     </div>
                                 </div>

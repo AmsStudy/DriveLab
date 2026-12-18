@@ -135,8 +135,8 @@ class PublicQuizController extends Controller
 
         // 3. Check access password
         if ($quiz->hasAccessPassword()) {
-            $inputPassword = (string) $request->input('access_password', '');
-            if (trim($inputPassword) !== $quiz->access_password) {
+            $inputPassword = trim((string) $request->input('access_password', ''));
+            if (!hash_equals((string) $quiz->access_password, $inputPassword)) {
                 return back()->with('error', 'Password akses kuis salah! Pastikan Anda memasukkan password yang diberikan asisten/dosen.')->withInput();
             }
         }
@@ -170,70 +170,81 @@ class PublicQuizController extends Controller
             ? max(1, (int) ($quiz->current_session ?? 1))
             : 1;
 
-        $ongoingQuery = QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('nim', $nim)
-            ->whereNull('completed_at');
-        if ($hasSessionColumn) {
-            $ongoingQuery->where('session_number', $currentSession);
-        }
-        $ongoing = $ongoingQuery->latest()->first();
+        $outcome = DB::transaction(function () use ($quiz, $nim, $nama, $kelas, $hasSessionColumn, $currentSession) {
+            $ongoingQuery = QuizAttempt::where('quiz_id', $quiz->id)
+                ->where('nim', $nim)
+                ->whereNull('completed_at');
+            if ($hasSessionColumn) {
+                $ongoingQuery->where('session_number', $currentSession);
+            }
+            $ongoing = $ongoingQuery->lockForUpdate()->latest()->first();
 
-        if ($ongoing) {
-            if ($kelas && empty($ongoing->kelas)) {
-                $ongoing->update(['kelas' => $kelas]);
-            }
-            if ($quiz->isSessionWaiting()) {
-                session(['quiz_attempt_' . $quiz->id => $ongoing->id]);
-                return redirect()->route('quiz.waiting', ['token' => $token, 'attempt' => $ongoing->id]);
-            }
-            // Check if ongoing has already expired based on time_limit_minutes + extra_time_minutes
-            $totalAllowedMinutes = $quiz->time_limit_minutes + ($ongoing->extra_time_minutes ?? 0);
-            if ($totalAllowedMinutes > 0) {
-                $elapsedSeconds = $ongoing->started_at ? abs((int) now()->diffInSeconds($ongoing->started_at)) : 0;
-                $allowedSeconds = $totalAllowedMinutes * 60;
-                if ($ongoing->started_at && $elapsedSeconds > $allowedSeconds + 30) {
-                    // Mark as expired/completed, preserving draft answers
-                    QuizScoringService::finalize($ongoing, $ongoing->draft_answers ?? []);
-                } else {
-                    session(['quiz_attempt_' . $quiz->id => $ongoing->id]);
-                    return redirect()->route('quiz.play', ['token' => $token, 'attempt' => $ongoing->id]);
+            if ($ongoing) {
+                if ($kelas && empty($ongoing->kelas)) {
+                    $ongoing->update(['kelas' => $kelas]);
                 }
-            } else {
-                session(['quiz_attempt_' . $quiz->id => $ongoing->id]);
-                return redirect()->route('quiz.play', ['token' => $token, 'attempt' => $ongoing->id]);
+                if ($quiz->isSessionWaiting()) {
+                    return ['action' => 'waiting', 'attempt' => $ongoing];
+                }
+                // Check if ongoing has already expired based on time_limit_minutes + extra_time_minutes (skip if paused)
+                $totalAllowedMinutes = $quiz->time_limit_minutes + ($ongoing->extra_time_minutes ?? 0);
+                if ($totalAllowedMinutes > 0 && !$quiz->isSessionPaused()) {
+                    $elapsedSeconds = $ongoing->started_at ? abs((int) now()->diffInSeconds($ongoing->started_at)) : 0;
+                    $allowedSeconds = $totalAllowedMinutes * 60;
+                    if ($ongoing->started_at && $elapsedSeconds > $allowedSeconds + 30) {
+                        // Mark as expired/completed, preserving draft answers, and redirect to results
+                        QuizScoringService::finalize($ongoing, $ongoing->draft_answers ?? []);
+                        return ['action' => 'results', 'attempt' => $ongoing];
+                    }
+                }
+                return ['action' => 'play', 'attempt' => $ongoing];
             }
-        }
 
-        // Check max attempts
-        $completedAttempts = QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('nim', $nim)
-            ->whereNotNull('completed_at')
-            ->count();
+            // Check max attempts per session
+            $completedAttempts = QuizAttempt::where('quiz_id', $quiz->id)
+                ->where('nim', $nim)
+                ->whereNotNull('completed_at')
+                ->when($hasSessionColumn, fn ($q) => $q->where('session_number', $currentSession))
+                ->count();
 
-        if ($quiz->max_attempts > 0 && $completedAttempts >= $quiz->max_attempts) {
+            if ($quiz->max_attempts > 0 && $completedAttempts >= $quiz->max_attempts) {
+                return ['action' => 'max_attempts'];
+            }
+
+            $totalPoints = $quiz->questions()->sum('points');
+
+            $attemptData = [
+                'quiz_id'               => $quiz->id,
+                'nim'                   => $nim,
+                'student_name'          => $nama,
+                'kelas'                 => $kelas,
+                'total_points_possible' => $totalPoints,
+                'started_at'            => now(),
+                'last_heartbeat_at'     => now(),
+            ];
+            if ($hasSessionColumn) {
+                $attemptData['session_number'] = $currentSession;
+            }
+            $attempt = QuizAttempt::create($attemptData);
+
+            return ['action' => 'created', 'attempt' => $attempt];
+        });
+
+        if ($outcome['action'] === 'max_attempts') {
             return back()->with('error', "Anda telah mencapai batas maksimal pengerjaan ({$quiz->max_attempts} kali).")->withInput();
         }
 
-        $totalPoints = $quiz->questions()->sum('points');
-
-        $attemptData = [
-            'quiz_id'               => $quiz->id,
-            'nim'                   => $nim,
-            'student_name'          => $nama,
-            'kelas'                 => $kelas,
-            'total_points_possible' => $totalPoints,
-            'started_at'            => now(),
-            'last_heartbeat_at'     => now(),
-        ];
-        if ($hasSessionColumn) {
-            $attemptData['session_number'] = $currentSession;
-        }
-        $attempt = QuizAttempt::create($attemptData);
-
+        $attempt = $outcome['attempt'];
         session(['quiz_attempt_' . $quiz->id => $attempt->id]);
-        cache()->forget("quiz_{$quiz->id}_s{$currentSession}_waiting_count");
+        if ($outcome['action'] === 'created') {
+            cache()->forget("quiz_{$quiz->id}_s{$currentSession}_waiting_count");
+        }
 
-        if ($quiz->isSessionWaiting()) {
+        if ($outcome['action'] === 'results') {
+            return redirect()->route('quiz.results', ['token' => $token, 'attempt' => $attempt->id]);
+        }
+
+        if ($outcome['action'] === 'waiting' || ($outcome['action'] === 'created' && $quiz->isSessionWaiting())) {
             return redirect()->route('quiz.waiting', ['token' => $token, 'attempt' => $attempt->id]);
         }
 
@@ -351,9 +362,10 @@ class PublicQuizController extends Controller
 
         if ($totalAllowedMinutes > 0) {
             $startedTs = $attempt->started_at?->timestamp ?? now()->timestamp;
-            if ($isPaused && $quiz->paused_at) {
+            if ($isPaused) {
                 // While paused, time elapsed is frozen strictly at the exact second the pause started!
-                $elapsedSeconds = max(0, (int) ($quiz->paused_at->timestamp - $startedTs));
+                $pausedTs = $quiz->paused_at?->timestamp ?? now()->timestamp;
+                $elapsedSeconds = max(0, (int) ($pausedTs - $startedTs));
             } else {
                 $elapsedSeconds = max(0, (int) (now()->timestamp - $startedTs));
             }
@@ -396,6 +408,7 @@ class PublicQuizController extends Controller
             'is_ended'            => false,
             'is_paused'           => $isPaused,
             'is_locked'           => (bool) $attempt->is_locked,
+            'tab_switch_count'    => (int) $attempt->tab_switch_count,
             'time_remaining'      => $timeRemaining,
             'extra_time_minutes'  => (int) ($attempt->extra_time_minutes ?? 0),
             'announcements'       => $announcements,
@@ -435,12 +448,15 @@ class PublicQuizController extends Controller
         // Calculate time limit including any instructor extra time
         $totalAllowedMinutes = $quiz->time_limit_minutes + ($attempt->extra_time_minutes ?? 0);
         $timeRemaining = null;
+        $isPaused = $quiz->isSessionPaused();
         if ($totalAllowedMinutes > 0) {
-            $elapsedSeconds = $attempt->started_at ? abs((int) now()->diffInSeconds($attempt->started_at)) : 0;
+            $startedTs = $attempt->started_at?->timestamp ?? now()->timestamp;
+            $refTs = ($isPaused && $quiz->paused_at) ? $quiz->paused_at->timestamp : now()->timestamp;
+            $elapsedSeconds = max(0, (int) ($refTs - $startedTs));
             $totalSeconds = (int) ($totalAllowedMinutes * 60);
             $timeRemaining = (int) max(0, $totalSeconds - $elapsedSeconds);
 
-            if ($timeRemaining <= 0) {
+            if ($timeRemaining <= 0 && !$isPaused) {
                 // Finalize preserving draft answers
                 QuizScoringService::finalize($attempt, $attempt->draft_answers ?? []);
                 return redirect()->route('quiz.results', ['token' => $token, 'attempt' => $attempt->id]);
@@ -562,60 +578,68 @@ class PublicQuizController extends Controller
             ]);
         }
 
-        $reason = $request->input('reason', 'tab_switch');
-        $attempt->increment('tab_switch_count');
-        $count = $attempt->tab_switch_count;
+        $rawReason = (string) $request->input('reason', 'tab_switch');
+        $allowedReasons = ['tab_switch', 'fullscreen_exit', 'penalty_evasion', 'alt_tab_switch', 'rapid_window_switch', 'window_blur', 'visibility_hidden'];
+        $reason = in_array($rawReason, $allowedReasons, true) ? $rawReason : 'tab_switch';
 
-        $strike = min(3, $count);
-        $penaltySeconds = 0;
-        $isLocked = false;
-        $message = '';
+        $result = DB::transaction(function () use ($attempt, $reason) {
+            /** @var QuizAttempt $lockedAttempt */
+            $lockedAttempt = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            $count = (int) $lockedAttempt->tab_switch_count + 1;
+            $lockedAttempt->tab_switch_count = $count;
 
-        $logs = $attempt->violations_log ?? [];
-        $logs[] = [
-            'type'      => $reason,
-            'count'     => $count,
-            'timestamp' => now()->toIso8601String(),
-        ];
-
-        $reasonLabel = match ($reason) {
-            'fullscreen_exit'     => 'keluar dari layar penuh (kiosk)',
-            'penalty_evasion'     => 'mencoba meninggalkan layar saat masa sanksi beku',
-            'alt_tab_switch'      => 'jalan pintas berpindah aplikasi (Alt+Tab)',
-            'rapid_window_switch' => 'berpindah-pindah jendela secara cepat',
-            default               => 'perpindahan tab/aplikasi',
-        };
-
-        if ($count === 1) {
-            // Peringatan pertama tanpa pembekuan layar (0 detik)
+            $strike = min(3, $count);
             $penaltySeconds = 0;
-            $attempt->penalty_end_time = null;
-            $message = "Terdeteksi {$reasonLabel}. Ini adalah kesempatan pertama Anda. Jika Anda berpindah sekali lagi, layar kuis akan DIBEKUKAN!";
-        } elseif ($count === 2) {
-            // Sanksi 2/3: Layar kuis dibekukan selama 1 menit (60 detik)
-            $penaltySeconds = 60;
-            $attempt->penalty_end_time = now()->addSeconds(60);
-            $message = "Peringatan 2/3: Pelanggaran kedua ({$reasonLabel})! Layar kuis dibekukan selama 1 menit. Pelanggaran berikutnya akan mengunci kuis total.";
-        } else {
-            // Sanksi 3/3: Kunci total sampai admin membuka dengan password
-            $isLocked = true;
-            $attempt->is_locked = true;
-            $attempt->lock_reason = "Terdeteksi 3x pelanggaran CBT ({$reasonLabel})";
-            $attempt->penalty_end_time = null;
-            $message = "Kuis Terkunci Total: Anda telah melanggar aturan pengawas kuis (3x pelanggaran: {$reasonLabel}). Panggil Asisten Lab / Dosen untuk membuka kunci kuis Anda.";
-        }
+            $isLocked = false;
+            $message = '';
 
-        $attempt->violations_log = $logs;
-        $attempt->save();
+            $logs = $lockedAttempt->violations_log ?? [];
+            $logs[] = [
+                'type'      => $reason,
+                'count'     => $count,
+                'timestamp' => now()->toIso8601String(),
+            ];
 
-        return response()->json([
-            'success'          => true,
-            'tab_switch_count' => $count,
-            'strike'           => $strike,
-            'penalty_seconds'  => $penaltySeconds,
-            'is_locked'        => $isLocked,
-            'message'          => $message,
-        ]);
+            $reasonLabel = match ($reason) {
+                'fullscreen_exit'     => 'keluar dari layar penuh (kiosk)',
+                'penalty_evasion'     => 'mencoba meninggalkan layar saat masa sanksi beku',
+                'alt_tab_switch'      => 'jalan pintas berpindah aplikasi (Alt+Tab)',
+                'rapid_window_switch' => 'berpindah-pindah jendela secara cepat',
+                default               => 'perpindahan tab/aplikasi',
+            };
+
+            if ($count === 1) {
+                // Peringatan pertama tanpa pembekuan layar (0 detik)
+                $penaltySeconds = 0;
+                $lockedAttempt->penalty_end_time = null;
+                $message = "Terdeteksi {$reasonLabel}. Ini adalah kesempatan pertama Anda. Jika Anda berpindah sekali lagi, layar kuis akan DIBEKUKAN!";
+            } elseif ($count === 2) {
+                // Sanksi 2/3: Layar kuis dibekukan selama 1 menit (60 detik)
+                $penaltySeconds = 60;
+                $lockedAttempt->penalty_end_time = now()->addSeconds(60);
+                $message = "Peringatan 2/3: Pelanggaran kedua ({$reasonLabel})! Layar kuis dibekukan selama 1 menit. Pelanggaran berikutnya akan mengunci kuis total.";
+            } else {
+                // Sanksi 3/3: Kunci total sampai admin membuka dengan password
+                $isLocked = true;
+                $lockedAttempt->is_locked = true;
+                $lockedAttempt->lock_reason = "Terdeteksi 3x pelanggaran CBT ({$reasonLabel})";
+                $lockedAttempt->penalty_end_time = null;
+                $message = "Kuis Terkunci Total: Anda telah melanggar aturan pengawas kuis (3x pelanggaran: {$reasonLabel}). Panggil Asisten Lab / Dosen untuk membuka kunci kuis Anda.";
+            }
+
+            $lockedAttempt->violations_log = $logs;
+            $lockedAttempt->save();
+
+            return [
+                'tab_switch_count' => $count,
+                'strike'           => $strike,
+                'penalty_seconds'  => $penaltySeconds,
+                'is_locked'        => $isLocked,
+                'message'          => $message,
+            ];
+        });
+
+        return response()->json(array_merge(['success' => true], $result));
     }
 
     public function unlockWithPassword(Request $request, string $token, QuizAttempt $attempt)
@@ -631,7 +655,7 @@ class PublicQuizController extends Controller
         $isValid = false;
 
         // 1. Check custom quiz unlock password if configured
-        if (!empty($quiz->admin_unlock_password) && $passwordInput === $quiz->admin_unlock_password) {
+        if (!empty($quiz->admin_unlock_password) && hash_equals((string) $quiz->admin_unlock_password, (string) $passwordInput)) {
             $isValid = true;
         }
 
@@ -674,8 +698,9 @@ class PublicQuizController extends Controller
         ]);
 
         return response()->json([
-            'success' => true,
-            'message' => 'Kunci kuis berhasil dibuka! Mahasiswa dapat melanjutkan ujian.',
+            'success'          => true,
+            'tab_switch_count' => (int) $attempt->fresh()->tab_switch_count,
+            'message'          => 'Kunci kuis berhasil dibuka! Mahasiswa dapat melanjutkan ujian.',
         ]);
     }
 
@@ -849,7 +874,9 @@ class PublicQuizController extends Controller
         if ($quiz->show_review) {
             $reviewAnswers = $attempt->answers()
                 ->with(['question.options', 'selectedOption'])
-                ->get();
+                ->get()
+                ->filter(fn ($ans) => $ans->question !== null)
+                ->values();
         }
 
         return view('quiz.results', compact(

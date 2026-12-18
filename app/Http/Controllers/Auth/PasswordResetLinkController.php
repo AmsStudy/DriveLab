@@ -37,15 +37,11 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        $statusMsg = $status == Password::RESET_LINK_SENT
-            ? 'Tautan reset password telah kami kirimkan ke email Anda.'
-            : ($status == Password::INVALID_USER
-                ? 'Kami tidak dapat menemukan pengguna dengan alamat email tersebut.'
-                : 'Silakan tunggu beberapa saat sebelum mencoba kembali.');
+        if ($status === Password::RESET_LINK_SENT || $status === Password::INVALID_USER) {
+            return back()->with('status', 'Jika alamat email tersebut terdaftar, tautan reset password telah kami kirimkan ke email Anda.');
+        }
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', $statusMsg)
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => $statusMsg]);
+        return back()->withInput($request->only('email'))
+            ->withErrors(['email' => 'Silakan tunggu beberapa saat sebelum mencoba kembali.']);
     }
 }

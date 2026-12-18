@@ -51,6 +51,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->isSuperAdmin()) {
+            return back()->withErrors([
+                'password' => 'Akun Super Admin tidak dapat dihapus sendiri demi keamanan sistem.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

@@ -699,7 +699,7 @@ class QuizController extends Controller
         }
 
         $attempts = $query->with(['answers.question.options', 'answers.selectedOption'])
-            ->orderByDesc('is_locked')
+            ->orderByRaw('CASE WHEN completed_at IS NULL THEN 1 ELSE 0 END ASC')
             ->orderByDesc('score')
             ->orderBy('duration_seconds')
             ->paginate(20)
@@ -1477,6 +1477,25 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
+        if ($quiz->isSessionEnded()) {
+            $msg = 'Sesi ujian sudah berakhir dan tidak dapat dijeda.';
+            return ($request->wantsJson() || $request->ajax())
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        if ($quiz->isSessionPaused()) {
+            $msg = 'Sesi ujian sudah dalam status jeda.';
+            return ($request->wantsJson() || $request->ajax())
+                ? response()->json([
+                    'success'        => true,
+                    'session_status' => 'paused',
+                    'paused_at'      => $quiz->paused_at?->toIso8601String(),
+                    'message'        => $msg,
+                ])
+                : back()->with('info', $msg);
+        }
+
         $quiz->update([
             'session_status' => 'paused',
             'paused_at'      => now(),
@@ -1501,6 +1520,13 @@ class QuizController extends Controller
     public function resumeSession(Request $request, Quiz $quiz)
     {
         $this->authorizeQuiz($quiz);
+
+        if (!$quiz->isSessionPaused()) {
+            $msg = 'Sesi ujian tidak sedang dalam status jeda.';
+            return ($request->wantsJson() || $request->ajax())
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
 
         $pausedAt = $quiz->paused_at ?? now();
         $pauseDurationSeconds = max(0, (int) (now()->timestamp - $pausedAt->timestamp));

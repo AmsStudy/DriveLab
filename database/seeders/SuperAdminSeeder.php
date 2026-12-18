@@ -10,7 +10,7 @@ class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(
+        $user = User::firstOrCreate(
             ['email' => 'superadmin@labsoal.com'],
             [
                 'name'        => 'Super Admin',
@@ -22,8 +22,11 @@ class SuperAdminSeeder extends Seeder
             ]
         );
 
-        $this->command->info('Super Admin berhasil dibuat!');
-        $this->command->info('Email: superadmin@labsoal.com');
-        $this->command->info('Password: superadmin123');
+        if ($user->wasRecentlyCreated) {
+            $this->command->info('Super Admin berhasil dibuat! Segera ubah password default setelah login.');
+            $this->command->info('Email: superadmin@labsoal.com');
+        } else {
+            $this->command->info('Super Admin sudah ada (password tidak ditimpa).');
+        }
     }
 }

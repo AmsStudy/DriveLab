@@ -290,7 +290,9 @@ class SoalAccessController extends Controller
 
     public function status(string $token)
     {
-        $soal = $this->findSoalByIdentifier($token);
+        $soal = Soal::where('slug', $token)
+            ->orWhere('unique_token', $token)
+            ->first();
         if (!$soal) {
             return response()->json([
                 'access_status'   => 'deleted',
@@ -592,7 +594,7 @@ class SoalAccessController extends Controller
                 $submission = Submission::create($subData);
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
                 $submission = Submission::where('soal_id', $soal->id)
-                    ->where('nim', $nim)
+                    ->where('nim', $nimClean)
                     ->firstOrFail();
                 $submission->update($subData);
             }

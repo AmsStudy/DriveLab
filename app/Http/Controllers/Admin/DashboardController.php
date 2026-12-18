@@ -36,16 +36,16 @@ class DashboardController extends Controller
                 // Metrik Kuis CBT
                 'total_quiz'        => Quiz::count(),
                 'quiz_aktif'        => Quiz::live()->count(),
-                'total_attempts'    => QuizAttempt::whereNotNull('completed_at')->count(),
-                'avg_quiz_score'    => round((float) (QuizAttempt::whereNotNull('completed_at')->avg('score') ?? 0), 1),
+                'total_attempts'    => QuizAttempt::whereHas('quiz')->whereNotNull('completed_at')->count(),
+                'avg_quiz_score'    => round((float) (QuizAttempt::whereHas('quiz')->whereNotNull('completed_at')->avg('score') ?? 0), 1),
             ];
 
-            $recent_submissions = Submission::with('soal.category')
+            $recent_submissions = Submission::whereHas('soal')->with('soal.category')
                 ->latest()
                 ->take(20)
                 ->get();
 
-            $recent_quiz_attempts = QuizAttempt::with('quiz')
+            $recent_quiz_attempts = QuizAttempt::whereHas('quiz')->with('quiz')
                 ->whereNotNull('completed_at')
                 ->latest('completed_at')
                 ->take(20)

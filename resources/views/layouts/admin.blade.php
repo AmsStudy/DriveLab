@@ -1450,18 +1450,25 @@
     @if($errors->any())
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const errorHtml = `<div class="text-left text-sm space-y-2 mt-2">
-                @foreach($errors->all() as $err)
-                    <div class="flex items-start gap-2 text-rose-300">
-                        <span class="text-rose-500 font-bold">&bull;</span>
-                        <span>{{ $err }}</span>
-                    </div>
-                @endforeach
-            </div>`;
+            const errorList = @json($errors->all());
+            const container = document.createElement('div');
+            container.className = 'text-left text-sm space-y-2 mt-2';
+            errorList.forEach(function(err) {
+                const row = document.createElement('div');
+                row.className = 'flex items-start gap-2 text-rose-300';
+                const bullet = document.createElement('span');
+                bullet.className = 'text-rose-500 font-bold';
+                bullet.textContent = '\u2022';
+                const text = document.createElement('span');
+                text.textContent = err;
+                row.appendChild(bullet);
+                row.appendChild(text);
+                container.appendChild(row);
+            });
             Swal.fire({
                 icon: 'error',
                 title: 'Periksa Kembali Inputan',
-                html: errorHtml,
+                html: container,
                 background: '#0F1713',
                 color: '#F3F4F6',
                 backdrop: 'rgba(9, 13, 11, 0.75)',

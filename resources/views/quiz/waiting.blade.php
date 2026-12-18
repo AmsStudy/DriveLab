@@ -782,6 +782,8 @@
             isStarting: false,
             pollTimer: null,
 
+            isChecking: false,
+
             initWaiting() {
                 // Poll every ~2.5s with slight jitter to smoothly distribute server load across 300+ concurrent students
                 const jitter = Math.floor(Math.random() * 600) - 300; // 2200ms - 2800ms
@@ -791,13 +793,21 @@
             },
 
             async checkStatus() {
+                if (this.isChecking) return;
+                this.isChecking = true;
                 try {
                     const res = await fetch(`{{ url('quiz') }}/${this.quizToken}/waiting-status/${this.attemptId}`, {
                         headers: {
                             'Accept': 'application/json'
                         }
                     });
-                    if (!res.ok) return;
+                    if (!res.ok) {
+                        if (res.status === 401 || res.status === 403 || res.status === 419) {
+                            clearInterval(this.pollTimer);
+                            window.location.reload();
+                        }
+                        return;
+                    }
 
                     const data = await res.json();
                     if (data.waiting_count !== undefined) {

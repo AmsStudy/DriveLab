@@ -15,6 +15,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): RedirectResponse
     {
+        session()->reflash();
         return redirect()->route('home', ['admin_login' => 1]);
     }
 

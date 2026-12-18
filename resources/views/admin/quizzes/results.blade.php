@@ -1006,6 +1006,15 @@
                 const isCorrect = this.isUserBlankCorrect(ans, bIdx, bOpt);
                 return isCorrect ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300';
             },
+            escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;',
+                }[ch]));
+            },
             getStudentAnswerText(ans) {
                 if (!ans || !ans.question || !Array.isArray(ans.question.options)) {
                     return '<span class="italic text-gray-500">Tidak ada jawaban tercatat</span>';
@@ -1026,7 +1035,7 @@
                     if (blanks.length === 0 || blanks.every(b => !b || !String(b).trim())) {
                         return '<span class="italic text-gray-500">Tidak menjawab butir soal ini</span>';
                     }
-                    return blanks.map((b, i) => `<span class="inline-block mr-1"><strong>#${i + 1}:</strong> ${b ? b : '<em class="text-gray-500">(kosong)</em>'}</span>`).join('<br>');
+                    return blanks.map((b, i) => `<span class="inline-block mr-1"><strong>#${i + 1}:</strong> ${b ? this.escapeHtml(b) : '<em class="text-gray-500">(kosong)</em>'}</span>`).join('<br>');
                 }
 
                 // Pilihan jamak (multi select)
@@ -1038,7 +1047,7 @@
                     return selected.map(opt => {
                         const idx = ans.question.options.findIndex(o => Number(o.id) === Number(opt.id));
                         const letter = letters[idx] || (idx + 1);
-                        return `<span class="inline-block mr-1"><strong>[${letter}]</strong> ${opt.option_text}</span>`;
+                        return `<span class="inline-block mr-1"><strong>[${letter}]</strong> ${this.escapeHtml(opt.option_text)}</span>`;
                     }).join('<br>');
                 }
 
@@ -1048,7 +1057,7 @@
                     const opt = ans.question.options[idx];
                     if (opt) {
                         const letter = letters[idx] || (idx + 1);
-                        return `<strong>[${letter}]</strong> ${opt.option_text}`;
+                        return `<strong>[${letter}]</strong> ${this.escapeHtml(opt.option_text)}`;
                     }
                 }
 
@@ -1060,7 +1069,7 @@
 
                 // Isian Rumpang (Fill in the Blank)
                 if (ans.question.question_type === 'fill_blank') {
-                    return ans.question.options.map((opt, i) => `<strong>#${i + 1}:</strong> ${opt.option_text}`).join(', ');
+                    return ans.question.options.map((opt, i) => `<strong>#${i + 1}:</strong> ${this.escapeHtml(opt.option_text)}`).join(', ');
                 }
 
                 const correctOpts = ans.question.options.filter(o => o.is_correct);
@@ -1071,7 +1080,7 @@
                 return correctOpts.map(opt => {
                     const idx = ans.question.options.findIndex(o => Number(o.id) === Number(opt.id));
                     const letter = letters[idx] || (idx + 1);
-                    return `<strong>[${letter}]</strong> ${opt.option_text}`;
+                    return `<strong>[${letter}]</strong> ${this.escapeHtml(opt.option_text)}`;
                 }).join(', ');
             },
             formatDuration(sec) {
