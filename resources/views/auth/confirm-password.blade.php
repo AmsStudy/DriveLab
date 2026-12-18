@@ -21,7 +21,7 @@
                    placeholder="••••••••"
                    required autocomplete="current-password" autofocus />
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-400" />
+            <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-600 dark:text-red-400" />
         </div>
 
         <div class="mt-6 flex justify-end">

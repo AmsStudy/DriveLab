@@ -98,8 +98,33 @@ class QuizImageService
      */
     public static function deleteImage(?string $path): void
     {
-        if (!empty($path) && Storage::disk('public')->exists($path)) {
+        if (empty($path) || !str_starts_with($path, 'quiz_images/') || str_contains($path, '..')) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    /**
+     * Salin gambar quiz_images/ untuk duplikasi kuis/soal agar tidak berbagi file fisik.
+     */
+    public static function copyImage(?string $path): ?string
+    {
+        if (empty($path) || !str_starts_with($path, 'quiz_images/') || str_contains($path, '..')) {
+            return $path;
+        }
+
+        if (!Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'webp';
+        $dir = dirname($path);
+        $newPath = $dir . '/' . uniqid('img_', true) . '.' . $ext;
+        Storage::disk('public')->copy($path, $newPath);
+
+        return $newPath;
     }
 }

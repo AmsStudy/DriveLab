@@ -20,7 +20,9 @@ class QuizImportService
     public static function downloadXlsxTemplate(): BinaryFileResponse
     {
         $filename = 'template_bank_soal_excel_interaktif_dropdown_' . date('Ymd') . '.xlsx';
-        $tempFile = tempnam(sys_get_temp_dir(), 'template_bank_soal_') . '.xlsx';
+        $rawTemp = tempnam(sys_get_temp_dir(), 'template_bank_soal_');
+        $tempFile = $rawTemp . '.xlsx';
+        @unlink($rawTemp);
 
         $zip = new ZipArchive();
         if ($zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -425,21 +427,30 @@ class QuizImportService
 
                 fputcsv($handle, [
                     $idx++,
-                    $q->question_text,
+                    self::sanitizeCsvCell($q->question_text),
                     $q->question_type,
                     $q->points,
-                    $optA,
-                    $optB,
-                    $optC,
-                    $optD,
-                    $optE,
-                    $keyString,
-                    $q->explanation ?? '',
+                    self::sanitizeCsvCell($optA),
+                    self::sanitizeCsvCell($optB),
+                    self::sanitizeCsvCell($optC),
+                    self::sanitizeCsvCell($optD),
+                    self::sanitizeCsvCell($optE),
+                    self::sanitizeCsvCell($keyString),
+                    self::sanitizeCsvCell($q->explanation ?? ''),
                 ], $delimiter);
             }
 
             fclose($handle);
         }, 200, $headers);
+    }
+
+    private static function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $str;
+        }
+        return $str;
     }
 
     /**

@@ -350,11 +350,12 @@ class PublicQuizController extends Controller
         $isPaused = $quiz->isSessionPaused() || $sessionStatus === 'paused';
 
         if ($totalAllowedMinutes > 0) {
+            $startedTs = $attempt->started_at?->timestamp ?? now()->timestamp;
             if ($isPaused && $quiz->paused_at) {
                 // While paused, time elapsed is frozen strictly at the exact second the pause started!
-                $elapsedSeconds = max(0, (int) ($quiz->paused_at->timestamp - $attempt->started_at->timestamp));
+                $elapsedSeconds = max(0, (int) ($quiz->paused_at->timestamp - $startedTs));
             } else {
-                $elapsedSeconds = max(0, (int) (now()->timestamp - $attempt->started_at->timestamp));
+                $elapsedSeconds = max(0, (int) (now()->timestamp - $startedTs));
             }
             $totalSeconds = (int) ($totalAllowedMinutes * 60);
             $timeRemaining = (int) max(0, $totalSeconds - $elapsedSeconds);
@@ -705,6 +706,14 @@ class PublicQuizController extends Controller
             ]);
         }
 
+        if ($attempt->is_locked) {
+            return response()->json([
+                'success'   => false,
+                'is_locked' => true,
+                'message'   => 'Ujian Anda sedang dikunci sementara oleh pengawas lab.',
+            ], 423);
+        }
+
         $answers = $request->input('answers', []);
         if (is_array($answers)) {
             $attempt->draft_answers = $answers;
@@ -715,7 +724,7 @@ class PublicQuizController extends Controller
         $totalAllowedMinutes = $quiz->time_limit_minutes + ($attempt->extra_time_minutes ?? 0);
         $timeRemaining = null;
         if ($totalAllowedMinutes > 0) {
-            $elapsedSeconds = abs((int) now()->diffInSeconds($attempt->started_at));
+            $elapsedSeconds = $attempt->started_at ? abs((int) now()->diffInSeconds($attempt->started_at)) : 0;
             $totalSeconds = (int) ($totalAllowedMinutes * 60);
             $timeRemaining = (int) max(0, $totalSeconds - $elapsedSeconds);
         }
@@ -759,12 +768,20 @@ class PublicQuizController extends Controller
                 return redirect()->to($redirectUrl);
             }
 
+            if ($lockedAttempt->is_locked) {
+                $msg = 'Ujian Anda sedang dikunci sementara oleh pengawas lab. Hubungi pengawas untuk membuka kunci.';
+                if ($request->wantsJson()) {
+                    return response()->json(['success' => false, 'is_locked' => true, 'message' => $msg], 423);
+                }
+                return back()->with('error', $msg);
+            }
+
             $userAnswers = $request->input('answers', $lockedAttempt->draft_answers ?? []);
 
             // Server-side strict time enforcement (with 90-second network latency tolerance)
             $totalAllowedMinutes = $quiz->time_limit_minutes + ($lockedAttempt->extra_time_minutes ?? 0);
             if ($totalAllowedMinutes > 0) {
-                $elapsedSeconds = abs((int) now()->diffInSeconds($lockedAttempt->started_at));
+                $elapsedSeconds = $lockedAttempt->started_at ? abs((int) now()->diffInSeconds($lockedAttempt->started_at)) : 0;
                 $maxAllowedSeconds = ($totalAllowedMinutes * 60) + 90;
                 if ($elapsedSeconds > $maxAllowedSeconds) {
                     // If submitted well past the time limit, fall back to what was autosaved in drafts prior to expiration

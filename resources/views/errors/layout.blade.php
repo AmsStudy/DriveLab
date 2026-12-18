@@ -113,8 +113,8 @@
     <div class="ambient-glow glow-2"></div>
 
     {{-- Header --}}
-    <header class="relative z-10 w-full border-b border-[#1A2820]/60 dark:border-[#1A2820]/60 light:border-[#E2EAE5] px-4 sm:px-8 py-3.5 flex items-center justify-between backdrop-blur-md">
-        <a href="{{ route('home') }}" class="flex items-center gap-3 group text-decoration-none">
+    <header class="relative z-10 w-full border-b border-[#E2EAE5] dark:border-[#1A2820]/60 px-4 sm:px-8 py-3.5 flex items-center justify-between backdrop-blur-md">
+        <a href="{{ route('home') }}" class="flex items-center gap-3 group no-underline">
             <div class="w-9 h-9 rounded-xl flex items-center justify-center p-1.5 shadow-md transition-all duration-300 group-hover:scale-105"
                  style="background: linear-gradient(135deg, #10B981, #0D9488); box-shadow: 0 0 16px rgba(16,185,129,.35);">
                 <img src="{{ asset('images/iclabs-logo.png') }}"
@@ -124,7 +124,7 @@
             </div>
             <div>
                 <span class="font-orbitron font-extrabold text-sm sm:text-base tracking-wider block leading-tight text-white dark:text-white" style="color: var(--err-text-title);">IC-LABS</span>
-                <span class="text-[10px] tracking-widest font-mono text-emerald-400 dark:text-emerald-400 font-semibold uppercase">Repository &bull; System</span>
+                <span class="text-[10px] tracking-widest font-mono text-emerald-700 dark:text-emerald-400 font-semibold uppercase">Repository &bull; System</span>
             </div>
         </a>
 
@@ -200,7 +200,7 @@
     </main>
 
     {{-- Footer --}}
-    <footer class="relative z-10 w-full py-4 text-center text-xs border-t border-[#1A2820]/40 dark:border-[#1A2820]/40 light:border-[#E2EAE5]"
+    <footer class="relative z-10 w-full py-4 text-center text-xs border-t border-[#E2EAE5] dark:border-[#1A2820]/40"
             style="color: var(--err-text-body);">
         <p>&copy; 2026-AAN MS</p>
     </footer>

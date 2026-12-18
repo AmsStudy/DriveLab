@@ -113,24 +113,30 @@ class QuizScoringService
      */
     public static function finalize(QuizAttempt $attempt, array $userAnswers = [], bool $isForceSubmitted = false): void
     {
-        // Idempotency guard: prevent duplicate score calculations or answer wipes if called concurrently
-        if ($attempt->completed_at !== null) {
-            return;
-        }
-
-        $quiz = $attempt->quiz;
-        $questions = $quiz->questions()->with('options')->get();
-
-        $totalPointsEarned = 0;
-        $correctCount = 0;
-        $wrongCount = 0;
-
         // Clean userAnswers (remove metadata like __flagged)
         unset($userAnswers['__flagged']);
 
-        DB::transaction(function () use ($attempt, $questions, $userAnswers, $isForceSubmitted, &$totalPointsEarned, &$correctCount, &$wrongCount) {
+        DB::transaction(function () use ($attempt, $userAnswers, $isForceSubmitted) {
+            $lockedAttempt = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+
+            // Idempotency guard: prevent duplicate score calculations or answer wipes if called concurrently
+            if (!$lockedAttempt || $lockedAttempt->completed_at !== null) {
+                return;
+            }
+
+            $quiz = $lockedAttempt->quiz;
+            if (!$quiz) {
+                return;
+            }
+
+            $questions = $quiz->questions()->with('options')->get();
+
+            $totalPointsEarned = 0;
+            $correctCount = 0;
+            $wrongCount = 0;
+
             // Delete existing answers if any re-calculation
-            $attempt->answers()->delete();
+            $lockedAttempt->answers()->delete();
 
             foreach ($questions as $q) {
                 $rawAns = $userAnswers[$q->id] ?? null;
@@ -157,7 +163,7 @@ class QuizScoringService
                 }
 
                 QuizAttemptAnswer::create([
-                    'quiz_attempt_id'     => $attempt->id,
+                    'quiz_attempt_id'     => $lockedAttempt->id,
                     'quiz_question_id'    => $q->id,
                     'selected_option_id'  => $validSelectedOptionId,
                     'selected_option_ids' => $selectedOptionIds,
@@ -168,11 +174,13 @@ class QuizScoringService
             }
 
             $completedAt = now();
-            $durationSeconds = max(1, abs((int) $completedAt->diffInSeconds($attempt->started_at)));
-            $possiblePoints = $attempt->total_points_possible > 0 ? $attempt->total_points_possible : $questions->sum('points');
+            $durationSeconds = $lockedAttempt->started_at
+                ? max(1, abs((int) $completedAt->diffInSeconds($lockedAttempt->started_at)))
+                : 1;
+            $possiblePoints = $lockedAttempt->total_points_possible > 0 ? $lockedAttempt->total_points_possible : $questions->sum('points');
             $score = $possiblePoints > 0 ? round(($totalPointsEarned / $possiblePoints) * 100, 1) : 0;
 
-            $attempt->update([
+            $lockedAttempt->update([
                 'completed_at'          => $completedAt,
                 'duration_seconds'      => $durationSeconds,
                 'total_points_earned'   => $totalPointsEarned,
@@ -180,10 +188,12 @@ class QuizScoringService
                 'correct_answers_count' => $correctCount,
                 'wrong_answers_count'   => $wrongCount,
                 'score'                 => $score,
-                'is_force_submitted'    => $isForceSubmitted || (bool) $attempt->is_force_submitted,
+                'is_force_submitted'    => $isForceSubmitted || (bool) $lockedAttempt->is_force_submitted,
                 'is_locked'             => false,
                 'penalty_end_time'      => null,
             ]);
         });
+
+        $attempt->refresh();
     }
 }

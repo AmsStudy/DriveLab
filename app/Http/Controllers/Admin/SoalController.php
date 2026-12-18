@@ -105,7 +105,7 @@ class SoalController extends Controller
             'files.*'      => 'file|max:5120', // 5MB per file
             'file_downloadable' => 'nullable|array',
             'is_downloadable' => 'boolean',
-            'kode_unik'    => ['required', 'string', 'max:20', Rule::unique('soals', 'kode_unik')->whereNull('deleted_at')],
+            'kode_unik'    => ['required', 'string', 'max:20', Rule::unique('soals', 'kode_unik')],
             'is_submission_enabled' => 'boolean',
             'submission_types' => 'nullable|array',
             'submission_types.*' => 'string|in:file,link,text',
@@ -135,7 +135,7 @@ class SoalController extends Controller
 
         do {
             $token = Str::random(6);
-        } while (Soal::where('unique_token', $token)->exists());
+        } while (Soal::withTrashed()->where('unique_token', $token)->exists());
 
         $submissionTypes = $request->input('submission_types');
         if ($request->boolean('is_submission_enabled') && empty($submissionTypes)) {
@@ -365,7 +365,7 @@ class SoalController extends Controller
             'active_until' => 'nullable|required_if:access_type,scheduled|date|after:active_from',
             'is_active'    => 'boolean',
             'is_downloadable' => 'boolean',
-            'kode_unik'    => ['required', 'string', 'max:20', Rule::unique('soals', 'kode_unik')->ignore($soal->id)->whereNull('deleted_at')],
+            'kode_unik'    => ['required', 'string', 'max:20', Rule::unique('soals', 'kode_unik')->ignore($soal->id)],
             'is_submission_enabled' => 'boolean',
             'submission_types' => 'nullable|array',
             'submission_types.*' => 'string|in:file,link,text',
@@ -546,6 +546,9 @@ class SoalController extends Controller
     public function downloadAttachment(\App\Models\SoalAttachment $attachment)
     {
         $soal = $attachment->soal;
+        if (!$soal) {
+            abort(404, 'Dokumen induk tidak ditemukan atau telah dihapus.');
+        }
         $this->authorizeAccess($soal);
 
         if (!$attachment->isFile() || empty($attachment->file_path)) {
@@ -733,8 +736,9 @@ class SoalController extends Controller
         // Hitung total ukuran akumulasi file untuk mencegah memory exhaustion & zip bomb
         $totalBytes = 0;
         foreach ($submissions as $sub) {
-            if ($sub->isFile() && $sub->file_size) {
-                $totalBytes += (int) $sub->file_size;
+            $subBytes = $sub->getFilesList()->sum('file_size');
+            if ($subBytes > 0) {
+                $totalBytes += (int) $subBytes;
             }
         }
 
@@ -918,6 +922,9 @@ class SoalController extends Controller
     public function downloadSubmission($id)
     {
         $submission = Submission::with(['soal', 'files'])->findOrFail($id);
+        if (!$submission->soal) {
+            abort(404, 'Dokumen tugas tidak ditemukan atau telah dihapus.');
+        }
         $this->authorizeAccess($submission->soal);
 
         if (!class_exists(ZipArchive::class)) {
@@ -1035,6 +1042,9 @@ class SoalController extends Controller
     public function previewSubmission(Request $request, $id)
     {
         $submission = Submission::with(['soal', 'files'])->findOrFail($id);
+        if (!$submission->soal) {
+            abort(404, 'Dokumen tugas tidak ditemukan atau telah dihapus.');
+        }
         $this->authorizeAccess($submission->soal);
 
         // Prioritas 1: Jika pengumpulan memiliki berkas fisik (PDF / Gambar / Berkas), utamakan preview berkas fisiknya
@@ -1095,6 +1105,9 @@ class SoalController extends Controller
     {
         $submission = Submission::with('soal')->findOrFail($id);
         $soal = $submission->soal;
+        if (!$soal) {
+            abort(404, 'Dokumen tugas tidak ditemukan atau telah dihapus.');
+        }
         $this->authorizeAccess($soal);
 
         // Hapus file fisik jika ada

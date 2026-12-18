@@ -66,6 +66,15 @@
         html:not(.dark) .zoom-btn {
             color: #374151 !important;
         }
+        html:not(.dark) .zoom-btn:hover {
+            background: #F3F4F6 !important;
+            color: #0F1F17 !important;
+        }
+        html:not(.dark) .badge-secure {
+            background: rgba(5, 150, 105, 0.1) !important;
+            border-color: rgba(5, 150, 105, 0.3) !important;
+            color: #047857 !important;
+        }
 
         html:not(.dark) .zoom-text {
             color: #0F1F17 !important;
@@ -315,7 +324,7 @@
     {{-- Top Toolbar --}}
     <div class="viewer-topbar">
         <div class="topbar-left">
-            <button onclick="window.close(); if(!window.closed){ location.href='{{ route('soal.view', $soal->slug ?: $soal->unique_token) }}'; }" class="btn-back">
+            <button onclick="window.close(); if(!window.closed){ location.href='{{ route('soal.view', $soal->slug ?: $soal->unique_token) . ($isAdminPreview ? '?admin_preview=1' : '') }}'; }" class="btn-back">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                 Tutup
             </button>
@@ -401,34 +410,32 @@
                 withCredentials: true
             });
 
-            loadingTask.promise.then(function(pdf) {
+            loadingTask.promise.then(async function(pdf) {
                 loadingEl.style.display = 'none';
 
                 for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                    pdf.getPage(pageNum).then(function(page) {
-                        const baseScale = 1.4;
-                        const outputScale = window.devicePixelRatio || 1;
-                        const viewport = page.getViewport({ scale: baseScale });
+                    const page = await pdf.getPage(pageNum);
+                    const baseScale = 1.4;
+                    const outputScale = window.devicePixelRatio || 1;
+                    const viewport = page.getViewport({ scale: baseScale });
 
-                        const canvas = document.createElement('canvas');
-                        const context = canvas.getContext('2d');
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
 
-                        canvas.width = Math.floor(viewport.width * outputScale);
-                        canvas.height = Math.floor(viewport.height * outputScale);
-                        canvas.style.width = Math.floor(viewport.width) + "px";
-                        canvas.style.height = Math.floor(viewport.height) + "px";
-                        canvas.style.marginBottom = "20px";
+                    canvas.width = Math.floor(viewport.width * outputScale);
+                    canvas.height = Math.floor(viewport.height * outputScale);
+                    canvas.style.width = Math.floor(viewport.width) + "px";
+                    canvas.style.marginBottom = "20px";
 
-                        viewerTarget.appendChild(canvas);
+                    viewerTarget.appendChild(canvas);
 
-                        const renderContext = {
-                            canvasContext: context,
-                            transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null,
-                            viewport: viewport
-                        };
+                    const renderContext = {
+                        canvasContext: context,
+                        transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null,
+                        viewport: viewport
+                    };
 
-                        page.render(renderContext);
-                    });
+                    await page.render(renderContext).promise;
                 }
             }).catch(function(err) {
                 loadingEl.innerHTML = '<span style="color:#f87171;">Gagal memuat dokumen: ' + (err.message || 'Akses ditolak.') + '</span>';

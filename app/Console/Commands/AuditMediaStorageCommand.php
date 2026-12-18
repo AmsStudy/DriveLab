@@ -183,8 +183,9 @@ class AuditMediaStorageCommand extends Command
     {
         $this->newLine();
         $this->line("4. Memeriksa Lampiran Soal Lab (soal_attachments)...");
-        $attachments = SoalAttachment::where('type', 'file')
-            ->orWhereNull('type')
+        $attachments = SoalAttachment::where(function ($q) {
+                $q->where('type', 'file')->orWhereNull('type');
+            })
             ->whereNotNull('file_path')
             ->get();
 

@@ -13,15 +13,15 @@
         <!-- Email Address -->
         <div>
             <label for="email" class="block text-sm font-medium text-gray-300 mb-2">Email</label>
-            <input id="email" class="w-full bg-[#090E0B] border {{ $errors->has('email') ? 'border-red-500' : 'border-[#1A2820]' }} text-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-400" />
+            <input id="email" class="w-full bg-[#090E0B] border {{ $errors->has('email') ? 'border-red-500' : 'border-[#1A2820]' }} text-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username" />
+            <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-600 dark:text-red-400" />
         </div>
 
         <!-- Password -->
         <div class="mt-5">
             <label for="password" class="block text-sm font-medium text-gray-300 mb-2">Password Baru</label>
             <input id="password" class="w-full bg-[#090E0B] border {{ $errors->has('password') ? 'border-red-500' : 'border-[#1A2820]' }} text-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-400" />
+            <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-600 dark:text-red-400" />
         </div>
 
         <!-- Confirm Password -->
@@ -30,7 +30,7 @@
             <input id="password_confirmation" class="w-full bg-[#090E0B] border {{ $errors->has('password_confirmation') ? 'border-red-500' : 'border-[#1A2820]' }} text-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                                 type="password"
                                 name="password_confirmation" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2 text-red-400" />
+            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2 text-red-600 dark:text-red-400" />
         </div>
 
         <div class="mt-6 flex justify-end">

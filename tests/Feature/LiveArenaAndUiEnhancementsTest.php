@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Soal;
+use App\Models\SoalAttachment;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\QuizScoringService;
@@ -731,5 +733,141 @@ class LiveArenaAndUiEnhancementsTest extends TestCase
         $newSoal = Soal::where('kode_unik', 'NET-2026-B')->first();
         $this->assertNotNull($newSoal);
         $this->assertEquals('modul-jaringan-2026-1', $newSoal->slug);
+    }
+
+    public function test_quiz_attempt_is_online_and_time_remaining_handle_carbon3_and_pause(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Carbon & Pause',
+            'session_status'     => 'paused',
+            'paused_at'          => now()->subMinutes(5),
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+        ]);
+
+        $offlineAttempt = QuizAttempt::create([
+            'quiz_id'           => $quiz->id,
+            'nim'               => '13020230701',
+            'student_name'      => 'Mahasiswa Offline',
+            'started_at'        => now()->subMinutes(15),
+            'last_heartbeat_at' => now()->subMinutes(5),
+        ]);
+
+        $onlineAttempt = QuizAttempt::create([
+            'quiz_id'           => $quiz->id,
+            'nim'               => '13020230702',
+            'student_name'      => 'Mahasiswa Online',
+            'started_at'        => now()->subMinutes(15),
+            'last_heartbeat_at' => now()->subSeconds(10),
+        ]);
+
+        $this->assertFalse($offlineAttempt->isOnline());
+        $this->assertTrue($onlineAttempt->isOnline());
+
+        // Elapsed frozen at 10 minutes (paused 5 mins ago after 15 mins total) => ~20 minutes (1200s) remaining
+        $remaining = $onlineAttempt->timeRemainingSeconds();
+        $this->assertNotNull($remaining);
+        $this->assertGreaterThanOrEqual(1195, $remaining);
+        $this->assertLessThanOrEqual(1205, $remaining);
+    }
+
+    public function test_preview_file_rejects_link_attachment_with_404(): void
+    {
+        $soal = Soal::create([
+            'user_id'     => $this->admin->id,
+            'title'       => 'Modul Link Preview',
+            'kode_unik'   => 'LNK-404',
+            'password'    => Hash::make('secret123'),
+            'access_type' => 'lifetime',
+            'is_active'   => true,
+        ]);
+
+        $attachment = SoalAttachment::create([
+            'soal_id'      => $soal->id,
+            'type'         => 'link',
+            'external_url' => 'https://example.com/materi',
+        ]);
+
+        $this->withSession(["soal_access_{$soal->unique_token}" => true])
+            ->get(route('soal.file', ['token' => $soal->unique_token, 'attachment' => $attachment->id]))
+            ->assertNotFound();
+    }
+
+    public function test_locked_student_cannot_autosave_or_submit_quiz(): void
+    {
+        $quiz = Quiz::create([
+            'user_id'            => $this->admin->id,
+            'title'              => 'Kuis Kunci Peserta',
+            'session_status'     => 'started',
+            'time_limit_minutes' => 30,
+            'is_active'          => true,
+        ]);
+
+        $attempt = QuizAttempt::create([
+            'quiz_id'      => $quiz->id,
+            'nim'          => '13020230777',
+            'student_name' => 'Mahasiswa Terkunci',
+            'started_at'   => now()->subMinutes(2),
+            'is_locked'    => true,
+        ]);
+
+        $this->withSession(["quiz_attempt_{$quiz->id}" => $attempt->id])
+            ->postJson(route('quiz.autosave', ['token' => $quiz->unique_token, 'attempt' => $attempt->id]), [
+                'answers' => [],
+            ])
+            ->assertStatus(423)
+            ->assertJson(['is_locked' => true]);
+
+        $this->withSession(["quiz_attempt_{$quiz->id}" => $attempt->id])
+            ->postJson(route('quiz.submit', ['token' => $quiz->unique_token, 'attempt' => $attempt->id]), [
+                'answers' => [],
+            ])
+            ->assertStatus(423)
+            ->assertJson(['is_locked' => true]);
+    }
+
+    public function test_category_ownership_and_slug_collision_are_enforced(): void
+    {
+        $otherAdmin = User::factory()->create([
+            'role'   => 'admin',
+            'status' => 'active',
+        ]);
+
+        $otherCategory = Category::create([
+            'name'       => 'Kategori Milik Lain',
+            'slug'       => 'kategori-milik-lain',
+            'created_by' => $otherAdmin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.categories.update', $otherCategory), ['name' => 'Diubah Paksa'])
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.categories.destroy', $otherCategory))
+            ->assertForbidden();
+
+        Category::create([
+            'name'       => 'Basis Data',
+            'slug'       => 'basis-data',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.categories.store'), ['name' => 'Basis Data!'])
+            ->assertStatus(422);
+    }
+
+    public function test_forgot_and_reset_password_render_standard_value_attribute(): void
+    {
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertDontSee(':value="old(', false);
+
+        $this->get(route('password.reset', ['token' => 'test-token', 'email' => 'user@example.com']))
+            ->assertOk()
+            ->assertSee('value="user@example.com"', false)
+            ->assertDontSee(':value="old(', false);
     }
 }

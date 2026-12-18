@@ -65,32 +65,27 @@ class DatabaseBackupCommand extends Command
             "--host={$host}",
             "--port={$port}",
             "--user={$username}",
-            "--password={$password}",
+        ];
+        if ($password !== '') {
+            $dumpCmd[] = "--password={$password}";
+        }
+        $dumpCmd = array_merge($dumpCmd, [
             '--single-transaction',
             '--quick',
             '--skip-lock-tables',
             $database,
-        ];
+        ]);
 
         $processResult = Process::timeout(300)->run($dumpCmd);
 
         if (!$processResult->successful()) {
-            // Coba alternatif jika password kosong atau mysqldump flag password
             $err = $processResult->errorOutput();
-            $this->warn("mysqldump standard gagal: {$err}");
-            $this->info("Mencoba fallback eksekusi shell...");
-
-            $passArg = $password !== '' ? "-p\"" . addcslashes($password, '"\\$') . "\"" : "";
-            $cmdString = "mysqldump -h {$host} -P {$port} -u {$username} {$passArg} --single-transaction --quick {$database} > \"{$sqlPath}\"";
-            
-            $res = Process::timeout(300)->run($cmdString);
-            if (!$res->successful() || !File::exists($sqlPath) || File::size($sqlPath) === 0) {
-                $this->error("Gagal membuat backup database. Pastikan binary 'mysqldump' terinstall di server/container.");
-                return Command::FAILURE;
-            }
-        } else {
-            File::put($sqlPath, $processResult->output());
+            $this->error("mysqldump gagal: {$err}");
+            $this->error("Pastikan binary 'mysqldump' terinstall di server/container dan kredensial database valid.");
+            return Command::FAILURE;
         }
+
+        File::put($sqlPath, $processResult->output());
 
         if (!File::exists($sqlPath) || File::size($sqlPath) === 0) {
             $this->error("File backup kosong atau gagal dibuat.");
@@ -100,19 +95,38 @@ class DatabaseBackupCommand extends Command
         $uncompressedSize = File::size($sqlPath);
         $this->info("File SQL berhasil dibuat: {$sqlFilename} (" . $this->formatBytes($uncompressedSize) . ")");
 
-        // 2. Kompresi ke .gz menggunakan PHP native gzencode (hemat ruang hingga 80-90%)
+        // 2. Kompresi ke .gz secara streaming agar hemat memori (hemat ruang hingga 80-90%)
         $this->info("Mengompresi file backup ke format .gz...");
-        $sqlContent = File::get($sqlPath);
-        $gzContent = gzencode($sqlContent, 9);
-        
-        if ($gzContent !== false) {
-            File::put($gzPath, $gzContent);
+        $compressedOk = false;
+        $inHandle = @fopen($sqlPath, 'rb');
+        $gzHandle = @gzopen($gzPath, 'wb9');
+
+        if ($inHandle && $gzHandle) {
+            while (!feof($inHandle)) {
+                $chunk = fread($inHandle, 524288);
+                if ($chunk !== false && $chunk !== '') {
+                    gzwrite($gzHandle, $chunk);
+                }
+            }
+            $compressedOk = true;
+        }
+        if ($inHandle) {
+            fclose($inHandle);
+        }
+        if ($gzHandle) {
+            gzclose($gzHandle);
+        }
+
+        if ($compressedOk && File::exists($gzPath) && File::size($gzPath) > 0) {
             File::delete($sqlPath); // Hapus file .sql mentah setelah dikompresi
             $finalPath = $gzPath;
             $finalFilename = $sqlFilename . '.gz';
             $finalSize = File::size($gzPath);
             $this->info("Kompresi berhasil! File tersimpan: {$finalFilename} (" . $this->formatBytes($finalSize) . ")");
         } else {
+            if (File::exists($gzPath)) {
+                File::delete($gzPath);
+            }
             $finalPath = $sqlPath;
             $finalFilename = $sqlFilename;
             $finalSize = $uncompressedSize;
@@ -161,6 +175,7 @@ class DatabaseBackupCommand extends Command
         $dirsToBackup = [
             'quiz_images' => storage_path('app/public/quiz_images'),
             'submissions' => storage_path('app/private/submissions'),
+            'soals'       => storage_path('app/private/soals'),
         ];
 
         $addedCount = 0;

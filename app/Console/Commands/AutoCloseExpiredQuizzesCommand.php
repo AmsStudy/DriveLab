@@ -76,22 +76,19 @@ class AutoCloseExpiredQuizzesCommand extends Command
 
         // 4. (Opsional/Background) Finalisasi attempt yang ditinggalkan tanpa submit resmi
         $abandonedCount = 0;
-        $staleAttempts = QuizAttempt::whereNull('completed_at')
-            ->where(function ($query) use ($now) {
-                // Heartbeat mati lebih dari 3 jam atau started_at lebih dari 6 jam lalu
-                $query->where('last_heartbeat_at', '<=', $now->copy()->subHours(3))
-                      ->orWhere('started_at', '<=', $now->copy()->subHours(6));
-            })
-            ->get();
+        if ($this->option('force-submit-abandoned')) {
+            $staleAttempts = QuizAttempt::whereNull('completed_at')
+                ->where(function ($query) use ($now) {
+                    // Heartbeat mati lebih dari 3 jam atau started_at lebih dari 6 jam lalu
+                    $query->where('last_heartbeat_at', '<=', $now->copy()->subHours(3))
+                          ->orWhere('started_at', '<=', $now->copy()->subHours(6));
+                })
+                ->get();
 
-        foreach ($staleAttempts as $att) {
-            $duration = $att->started_at ? max(0, $now->diffInSeconds($att->started_at)) : 0;
-            $att->update([
-                'completed_at'       => $now,
-                'duration_seconds'   => $duration,
-                'is_force_submitted' => true,
-            ]);
-            $abandonedCount++;
+            foreach ($staleAttempts as $att) {
+                \App\Services\QuizScoringService::finalize($att, $att->draft_answers ?? [], true);
+                $abandonedCount++;
+            }
         }
 
         if ($abandonedCount > 0) {

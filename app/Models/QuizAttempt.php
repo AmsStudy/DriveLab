@@ -98,10 +98,10 @@ class QuizAttempt extends Model
 
     public function isOnline(): bool
     {
-        if ($this->isCompleted()) {
+        if ($this->isCompleted() || !$this->last_heartbeat_at) {
             return false;
         }
-        return $this->last_heartbeat_at && now()->diffInSeconds($this->last_heartbeat_at) < 35;
+        return abs((int) now()->diffInSeconds($this->last_heartbeat_at)) < 35;
     }
 
     public function answeredQuestionsCount(): int
@@ -133,14 +133,15 @@ class QuizAttempt extends Model
         $totalMinutes = $quiz->time_limit_minutes + ($this->extra_time_minutes ?? 0);
         $allowed = $totalMinutes * 60;
 
-        // Jika kuis masih di status Ruang Tunggu (waiting) atau belum dimulai oleh pengawas:
-        // Waktu hitung mundur belum berjalan sama sekali, sisa waktu masih utuh penuh.
-        if ($quiz->isSessionWaiting() || !$quiz->isSessionStarted() || !$this->started_at) {
+        // Jika kuis masih di status Ruang Tunggu (waiting), sisa waktu masih utuh penuh.
+        if (!$this->started_at || $quiz->isSessionWaiting()) {
             return $allowed;
         }
 
         if ($quiz->isSessionPaused() && $quiz->paused_at) {
             $elapsed = max(0, (int) ($quiz->paused_at->timestamp - $this->started_at->timestamp));
+        } elseif (!$quiz->isSessionStarted()) {
+            return $allowed;
         } else {
             $elapsed = max(0, (int) (now()->timestamp - $this->started_at->timestamp));
         }

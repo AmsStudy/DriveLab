@@ -203,6 +203,10 @@ class SoalAccessController extends Controller
         $soal = $this->findSoalByIdentifier($token);
         $attachment = $soal->attachments()->findOrFail($attachmentId);
 
+        if (!$attachment->isFile() || empty($attachment->file_path)) {
+            abort(404, 'Lampiran ini bukan berkas fisik.');
+        }
+
         $isAdminPreview = $this->isAuthorizedAdminPreview($request, $soal);
 
         if (!$isAdminPreview) {
@@ -584,7 +588,14 @@ class SoalAccessController extends Controller
             $existing->update($subData);
             $submission = $existing;
         } else {
-            $submission = Submission::create($subData);
+            try {
+                $submission = Submission::create($subData);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                $submission = Submission::where('soal_id', $soal->id)
+                    ->where('nim', $nim)
+                    ->firstOrFail();
+                $submission->update($subData);
+            }
         }
 
         // Simpan lampiran multi-berkas baru ke relasi submission_files

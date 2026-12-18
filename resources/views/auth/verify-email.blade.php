@@ -25,7 +25,7 @@
 
         <form method="POST" action="{{ route('logout') }}" class="w-full sm:w-auto text-center">
             @csrf
-            <button type="submit" class="text-xs text-gray-400 hover:text-gray-200 underline transition-colors cursor-pointer">
+            <button type="submit" class="text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 underline transition-colors cursor-pointer">
                 Keluar (Log Out)
             </button>
         </form>

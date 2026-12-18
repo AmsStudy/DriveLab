@@ -97,7 +97,10 @@ class QuizController extends Controller
         $editQuizId = session('edit_quiz_id') ?? old('quiz_id');
         $extraEditQuiz = null;
         if ($editQuizId && !$quizzes->contains('id', (int)$editQuizId)) {
-            $extraEditQuiz = Quiz::find($editQuizId);
+            $candidate = Quiz::find($editQuizId);
+            if ($candidate && ($user->isSuperAdmin() || $candidate->user_id === $user->id)) {
+                $extraEditQuiz = $candidate;
+            }
         }
 
         return view('admin.quizzes.index', compact(
@@ -149,6 +152,8 @@ class QuizController extends Controller
             'access_code.min'    => 'Kode akses kuis minimal 3 karakter.',
             'access_code.max'    => 'Kode akses kuis maksimal 20 karakter.',
         ]);
+
+        $this->authorizeSoalId($validated['soal_id'] ?? null);
 
         $quiz = new Quiz();
         $quiz->user_id               = auth()->id();
@@ -233,6 +238,8 @@ class QuizController extends Controller
             'access_code.min'      => 'Kode akses kuis minimal 3 karakter.',
             'access_code.max'      => 'Kode akses kuis maksimal 20 karakter.',
         ]);
+
+        $this->authorizeSoalId($validated['soal_id'] ?? null);
 
         if ($quiz->title !== $validated['title'] || empty($quiz->slug)) {
             $quiz->slug = Quiz::generateUniqueSlug($validated['title'], $quiz->id);
@@ -356,11 +363,11 @@ class QuizController extends Controller
         return DB::transaction(function () use ($quiz) {
             do {
                 $newCode = strtoupper(Str::random(6));
-            } while (Quiz::where('access_code', $newCode)->exists());
+            } while (Quiz::withTrashed()->where('access_code', $newCode)->exists());
 
             do {
                 $newToken = Str::random(8);
-            } while (Quiz::where('unique_token', $newToken)->exists());
+            } while (Quiz::withTrashed()->where('unique_token', $newToken)->exists());
 
             $newQuiz = $quiz->replicate([
                 'access_code',
@@ -370,7 +377,7 @@ class QuizController extends Controller
 
             $newQuiz->user_id = auth()->id();
             $newQuiz->title = $quiz->title . ' (Salinan)';
-            $newQuiz->slug = Str::slug($newQuiz->title) . '-' . strtolower(Str::random(5));
+            $newQuiz->slug = Quiz::generateUniqueSlug($newQuiz->title);
             $newQuiz->access_code = $newCode;
             $newQuiz->unique_token = $newToken;
             $newQuiz->is_active = false;
@@ -380,11 +387,13 @@ class QuizController extends Controller
             foreach ($questions as $question) {
                 $newQuestion = $question->replicate();
                 $newQuestion->quiz_id = $newQuiz->id;
+                $newQuestion->image_path = QuizImageService::copyImage($question->image_path);
                 $newQuestion->save();
 
                 foreach ($question->options as $option) {
                     $newOption = $option->replicate();
                     $newOption->quiz_question_id = $newQuestion->id;
+                    $newOption->image_path = QuizImageService::copyImage($option->image_path);
                     $newOption->save();
                 }
             }
@@ -553,9 +562,13 @@ class QuizController extends Controller
             ]);
 
             // Recreate options, preserving or updating images
+            $allowedOptionImages = $question->options()->pluck('image_path')->filter()->all();
             $question->options()->delete();
             foreach ($optionsToSave as $idx => $optText) {
-                $optImagePath = $request->input("existing_option_images.{$idx}");
+                $rawOptImagePath = $request->input("existing_option_images.{$idx}");
+                $optImagePath = ($rawOptImagePath && in_array($rawOptImagePath, $allowedOptionImages, true))
+                    ? $rawOptImagePath
+                    : null;
                 if ($request->boolean("remove_option_images.{$idx}")) {
                     QuizImageService::deleteImage($optImagePath);
                     $optImagePath = null;
@@ -1787,6 +1800,21 @@ class QuizController extends Controller
     {
         if (!auth()->user()->isSuperAdmin() && $quiz->user_id !== auth()->id()) {
             abort(403, 'Anda tidak memiliki akses ke kuis ini.');
+        }
+    }
+
+    private function authorizeSoalId(?int $soalId): void
+    {
+        if (!$soalId) {
+            return;
+        }
+        $user = auth()->user();
+        if ($user && $user->isSuperAdmin()) {
+            return;
+        }
+        $soal = Soal::find($soalId);
+        if (!$soal || $soal->user_id !== $user->id) {
+            abort(403, 'Anda tidak memiliki izin menautkan dokumen soal ini.');
         }
     }
 

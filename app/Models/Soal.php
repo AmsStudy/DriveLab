@@ -58,6 +58,11 @@ class Soal extends Model
         'classes'      => 'array',
     ];
 
+    protected $hidden = [
+        'password',
+        'plain_password',
+    ];
+
     protected static function booted()
     {
         static::creating(function (Soal $soal) {
@@ -108,12 +113,16 @@ class Soal extends Model
 
     public function hasClasses(): bool
     {
-        return !empty($this->classes) && is_array($this->classes) && count($this->classes) > 0;
+        return count($this->getClassesList()) > 0;
     }
 
     public function getClassesList(): array
     {
-        return is_array($this->classes) ? $this->classes : [];
+        if (!is_array($this->classes)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('trim', $this->classes), fn ($c) => $c !== ''));
     }
 
     public function isSubmissionTypeAllowed(string $type): bool

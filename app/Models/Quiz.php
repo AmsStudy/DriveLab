@@ -59,6 +59,11 @@ class Quiz extends Model
         'classes'            => 'array',
     ];
 
+    protected $hidden = [
+        'access_password',
+        'admin_unlock_password',
+    ];
+
     protected static function booted()
     {
         static::creating(function (Quiz $quiz) {

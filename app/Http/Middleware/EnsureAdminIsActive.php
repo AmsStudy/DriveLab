@@ -14,6 +14,8 @@ class EnsureAdminIsActive
 
         if (!$user || $user->status !== 'active') {
             auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect()->route('login')->withErrors([
                 'email' => 'Akun Anda belum diaktifkan atau telah dinonaktifkan. Hubungi Super Admin.',
             ]);
