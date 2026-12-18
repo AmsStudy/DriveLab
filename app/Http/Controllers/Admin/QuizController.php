@@ -80,7 +80,7 @@ class QuizController extends Controller
             $isSessionEnded = $att->quiz && $att->quiz->isSessionEnded();
             if ($quizTime > 0) {
                 $maxSec = ($quizTime * 60) + 120; // 2 minutes grace period
-                if (now()->diffInSeconds($att->started_at) > $maxSec || $isSessionEnded) {
+                if (($att->started_at && abs((int) now()->diffInSeconds($att->started_at)) > $maxSec) || $isSessionEnded) {
                     \App\Services\QuizScoringService::finalize($att, $att->draft_answers ?? [], true);
                 }
             } elseif ($isSessionEnded) {

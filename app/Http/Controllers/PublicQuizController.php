@@ -258,7 +258,7 @@ class PublicQuizController extends Controller
         }
 
         // Throttle heartbeat database write to once every 10 seconds per attempt to save database I/O
-        if (!$attempt->last_heartbeat_at || now()->diffInSeconds($attempt->last_heartbeat_at) >= 10) {
+        if (!$attempt->last_heartbeat_at || abs((int) now()->diffInSeconds($attempt->last_heartbeat_at)) >= 10) {
             $attempt->update(['last_heartbeat_at' => now()]);
         }
 
@@ -274,7 +274,7 @@ class PublicQuizController extends Controller
         $this->validateAttemptAccess($quiz, $attempt);
 
         // Throttle heartbeat database write to once every 10 seconds per attempt to save database I/O
-        if (!$attempt->last_heartbeat_at || now()->diffInSeconds($attempt->last_heartbeat_at) >= 10) {
+        if (!$attempt->last_heartbeat_at || abs((int) now()->diffInSeconds($attempt->last_heartbeat_at)) >= 10) {
             $attempt->update(['last_heartbeat_at' => now()]);
         }
 
@@ -310,7 +310,7 @@ class PublicQuizController extends Controller
         $this->validateAttemptAccess($quiz, $attempt);
 
         // Throttle heartbeat database write to once every 10 seconds per attempt to save database I/O
-        if (!$attempt->last_heartbeat_at || now()->diffInSeconds($attempt->last_heartbeat_at) >= 10) {
+        if (!$attempt->last_heartbeat_at || abs((int) now()->diffInSeconds($attempt->last_heartbeat_at)) >= 10) {
             $attempt->update(['last_heartbeat_at' => now()]);
         }
 
